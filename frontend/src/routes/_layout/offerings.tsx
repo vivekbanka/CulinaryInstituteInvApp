@@ -36,7 +36,7 @@ function FilterSelect({
   allLabel?: string
 }) {
   return (
-    <NativeSelect.Root maxW="220px">
+    <NativeSelect.Root w="200px" flexShrink={0}>
       <NativeSelect.Field
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -138,7 +138,7 @@ function Offerings() {
           </Button>
         )}
         toolbar={
-          <HStack gap={3} wrap="wrap">
+          <HStack gap={3}>
             <FilterSelect
               label="Semester"
               value={semesterId}

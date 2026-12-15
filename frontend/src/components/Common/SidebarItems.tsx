@@ -1,37 +1,33 @@
 import { Box, Flex, Icon, Text } from "@chakra-ui/react"
 import { useQueryClient } from "@tanstack/react-query"
-import { Link as RouterLink } from "@tanstack/react-router"
+import { Link as RouterLink, useRouterState } from "@tanstack/react-router"
 import { BiCategoryAlt } from "react-icons/bi"
-import { FaUsersCog } from "react-icons/fa"
-import { FaCriticalRole } from "react-icons/fa"
+import { FaCriticalRole, FaUsersCog } from "react-icons/fa"
 import { FaLocationDot, FaUsersViewfinder } from "react-icons/fa6"
-import { FiBriefcase, FiHome, FiSettings, FiUsers } from "react-icons/fi"
-import type { IconType } from "react-icons/lib"
-
-import type { UserPublic } from "@/client"
-import usePermissions from "@/hooks/usePermissions"
 import {
   FiBook,
   FiBookOpen,
   FiBox,
+  FiBriefcase,
   FiCalendar,
+  FiChevronDown,
+  FiChevronRight,
   FiClipboard,
   FiClock,
+  FiHome,
   FiLayers,
   FiPackage,
+  FiSettings,
   FiTag,
   FiTruck,
+  FiUsers,
 } from "react-icons/fi"
+import type { IconType } from "react-icons/lib"
 import { TbRulerMeasure } from "react-icons/tb"
 
-const items = [
-  { icon: FiHome, title: "Dashboard", path: "/" },
-  { icon: FiSettings, title: "User Settings", path: "/settings" },
-]
-
-interface SidebarItemsProps {
-  onClose?: () => void
-}
+import type { UserPublic } from "@/client"
+import useLocalStorage from "@/hooks/useLocalStorage"
+import usePermissions from "@/hooks/usePermissions"
 
 interface Item {
   icon: IconType
@@ -39,12 +35,50 @@ interface Item {
   path: string
 }
 
-const SidebarItems = ({ onClose }: SidebarItemsProps) => {
+interface Group {
+  key: string
+  title: string
+  items: Item[]
+}
+
+interface SidebarItemsProps {
+  onClose?: () => void
+  /** Icon-only rail: group headers hidden, every item shown. */
+  collapsed?: boolean
+}
+
+function useNavGroups(): Group[] {
   const queryClient = useQueryClient()
   const currentUser = queryClient.getQueryData<UserPublic>(["currentUser"])
   const { can } = usePermissions()
 
   // Shown by permission; the server enforces the same rules.
+  const menu: Item[] = [
+    { icon: FiHome, title: "Dashboard", path: "/" },
+    { icon: FiSettings, title: "User Settings", path: "/settings" },
+    ...(currentUser?.is_superuser
+      ? [
+          { icon: FiBriefcase, title: "Items", path: "/items" },
+          { icon: BiCategoryAlt, title: "Category", path: "/category" },
+          { icon: FaLocationDot, title: "Location", path: "/location" },
+          { icon: FaUsersCog, title: "Roles", path: "/roles" },
+          {
+            icon: FaUsersViewfinder,
+            title: "Roles Claims",
+            path: "/rolesclaims",
+          },
+          { icon: FaCriticalRole, title: "User Roles", path: "/userrole" },
+          { icon: FiUsers, title: "Admin", path: "/admin" },
+        ]
+      : []),
+  ]
+  // Everyone can read these; Faculty see only offerings they teach.
+  const academic: Item[] = [
+    { icon: FiLayers, title: "Programs", path: "/programs" },
+    { icon: FiCalendar, title: "Semesters", path: "/semesters" },
+    { icon: FiBook, title: "Courses", path: "/courses" },
+    { icon: FiBookOpen, title: "Offerings", path: "/offerings" },
+  ]
   const inventory: Item[] = [
     { icon: FiBox, title: "Inventory Items", path: "/inventory" },
     { icon: FiLayers, title: "Stock", path: "/stock" },
@@ -54,13 +88,6 @@ const SidebarItems = ({ onClose }: SidebarItemsProps) => {
       : []),
     { icon: FiTruck, title: "Suppliers", path: "/suppliers" },
   ]
-  // Everyone can read these; Faculty see only offerings they teach.
-  const academic: Item[] = [
-    { icon: FiLayers, title: "Programs", path: "/programs" },
-    { icon: FiCalendar, title: "Semesters", path: "/semesters" },
-    { icon: FiBook, title: "Courses", path: "/courses" },
-    { icon: FiBookOpen, title: "Offerings", path: "/offerings" },
-  ]
   const masterData: Item[] = can("master_data:write")
     ? [
         { icon: TbRulerMeasure, title: "Units", path: "/units" },
@@ -69,66 +96,98 @@ const SidebarItems = ({ onClose }: SidebarItemsProps) => {
       ]
     : []
 
-  const finalItems: Item[] = currentUser?.is_superuser
-    ? [
-        ...items,
-        { icon: FiBriefcase, title: "Items", path: "/items" },
-        { icon: BiCategoryAlt, title: "Category", path: "/category" },
-        // {icon:MdOutlineCategory, title:"Sub Category", path:"/subcategory"},
-        { icon: FaLocationDot, title: "Location", path: "/location" },
-        { icon: FaUsersCog, title: "Roles", path: "/roles" },
-        {
-          icon: FaUsersViewfinder,
-          title: "Roles Claims",
-          path: "/rolesclaims",
-        },
-        { icon: FaCriticalRole, title: "User Roles", path: "/userrole" },
-        { icon: FiUsers, title: "Admin", path: "/admin" },
-      ]
-    : items
+  return [
+    { key: "menu", title: "Menu", items: menu },
+    { key: "academic", title: "Academic", items: academic },
+    { key: "inventory", title: "Inventory", items: inventory },
+    { key: "master", title: "Master Data", items: masterData },
+  ].filter((g) => g.items.length > 0)
+}
 
-  const renderItems = (list: Item[]) =>
-    list.map(({ icon, title, path }) => (
-      <RouterLink key={title} to={path} onClick={onClose}>
+const SidebarItems = ({ onClose, collapsed = false }: SidebarItemsProps) => {
+  const groups = useNavGroups()
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  // Closed groups, remembered across visits. All groups start open.
+  const [closed, setClosed] = useLocalStorage<string[]>("nav.closedGroups", [])
+
+  const toggle = (key: string) =>
+    setClosed(
+      closed.includes(key) ? closed.filter((k) => k !== key) : [...closed, key],
+    )
+
+  const renderItem = ({ icon, title, path }: Item) => {
+    const active = path === "/" ? pathname === "/" : pathname.startsWith(path)
+    return (
+      <RouterLink key={path} to={path} onClick={onClose} title={title}>
         <Flex
           gap={4}
-          px={4}
+          px={collapsed ? 0 : 4}
           py={2}
-          _hover={{
-            background: "bg.muted",
-          }}
+          justify={collapsed ? "center" : "flex-start"}
           alignItems="center"
           fontSize="sm"
+          borderRadius="sm"
+          bg={active ? "bg.muted" : undefined}
+          color={active ? "brand.fg" : undefined}
+          fontWeight={active ? "semibold" : undefined}
+          _hover={{ background: "bg.muted" }}
         >
           <Icon as={icon} alignSelf="center" />
-          <Text ml={2}>{title}</Text>
+          {!collapsed && <Text ml={2}>{title}</Text>}
         </Flex>
       </RouterLink>
-    ))
+    )
+  }
+
+  if (collapsed) {
+    return (
+      <Box>
+        {groups.map((g, i) => (
+          <Box
+            key={g.key}
+            borderTopWidth={i ? "1px" : 0}
+            borderColor="border"
+            pt={i ? 2 : 0}
+            mt={i ? 2 : 0}
+          >
+            {g.items.map(renderItem)}
+          </Box>
+        ))}
+      </Box>
+    )
+  }
 
   return (
-    <>
-      <Text fontSize="xs" px={4} py={2} fontWeight="bold">
-        Menu
-      </Text>
-      <Box>{renderItems(finalItems)}</Box>
-      <Text fontSize="xs" px={4} pt={4} pb={2} fontWeight="bold">
-        Academic
-      </Text>
-      <Box>{renderItems(academic)}</Box>
-      <Text fontSize="xs" px={4} pt={4} pb={2} fontWeight="bold">
-        Inventory
-      </Text>
-      <Box>{renderItems(inventory)}</Box>
-      {masterData.length > 0 && (
-        <>
-          <Text fontSize="xs" px={4} pt={4} pb={2} fontWeight="bold">
-            Master Data
-          </Text>
-          <Box>{renderItems(masterData)}</Box>
-        </>
-      )}
-    </>
+    <Box>
+      {groups.map((g, i) => {
+        const open = !closed.includes(g.key)
+        return (
+          <Box key={g.key} mt={i ? 3 : 0}>
+            <Flex
+              as="button"
+              w="100%"
+              align="center"
+              justify="space-between"
+              px={4}
+              py={2}
+              fontSize="xs"
+              fontWeight="bold"
+              textTransform="uppercase"
+              letterSpacing="wide"
+              color="fg.muted"
+              borderRadius="sm"
+              _hover={{ background: "bg.muted" }}
+              onClick={() => toggle(g.key)}
+              aria-expanded={open}
+            >
+              {g.title}
+              <Icon as={open ? FiChevronDown : FiChevronRight} />
+            </Flex>
+            {open && <Box>{g.items.map(renderItem)}</Box>}
+          </Box>
+        )
+      })}
+    </Box>
   )
 }
 
