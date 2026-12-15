@@ -40,7 +40,7 @@ function Courses() {
           : "Only Directors of this course's program can change it"
       }
       toolbar={
-        <NativeSelect.Root maxW="220px">
+        <NativeSelect.Root w="200px" flexShrink={0}>
           <NativeSelect.Field
             value={programId}
             onChange={(e) => setProgramId(e.target.value)}

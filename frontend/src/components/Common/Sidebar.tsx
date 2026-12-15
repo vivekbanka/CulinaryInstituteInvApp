@@ -2,10 +2,11 @@ import { Box, Flex, IconButton, Text } from "@chakra-ui/react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { FaBars } from "react-icons/fa"
-import { FiLogOut } from "react-icons/fi"
+import { FiChevronsLeft, FiChevronsRight, FiLogOut } from "react-icons/fi"
 
 import type { UserPublic } from "@/client"
 import useAuth from "@/hooks/useAuth"
+import useLocalStorage from "@/hooks/useLocalStorage"
 import {
   DrawerBackdrop,
   DrawerBody,
@@ -21,6 +22,7 @@ const Sidebar = () => {
   const currentUser = queryClient.getQueryData<UserPublic>(["currentUser"])
   const { logout } = useAuth()
   const [open, setOpen] = useState(false)
+  const [collapsed, setCollapsed] = useLocalStorage("nav.collapsed", false)
 
   const handleLogout = async () => {
     logout()
@@ -53,7 +55,7 @@ const Sidebar = () => {
           <DrawerBody>
             <Flex flexDir="column" justify="space-between">
               <Box>
-                <SidebarItems />
+                <SidebarItems onClose={() => setOpen(false)} />
                 <Flex
                   as="button"
                   onClick={handleLogout}
@@ -79,19 +81,33 @@ const Sidebar = () => {
 
       {/* Desktop */}
 
-      <Box
+      <Flex
         display={{ base: "none", md: "flex" }}
-        position="sticky"
+        direction="column"
         bg="bg.subtle"
-        top={0}
-        minW="280px"
-        h="100vh"
-        p={4}
+        w={collapsed ? "72px" : "260px"}
+        flexShrink={0}
+        h="100%"
+        transition="width 0.2s ease"
+        borderRightWidth="1px"
+        borderColor="border"
       >
-        <Box w="100%">
-          <SidebarItems />
+        <Flex justify={collapsed ? "center" : "flex-end"} px={2} pt={2}>
+          <IconButton
+            variant="ghost"
+            size="sm"
+            aria-label={collapsed ? "Expand menu" : "Collapse menu"}
+            title={collapsed ? "Expand menu" : "Collapse menu"}
+            onClick={() => setCollapsed(!collapsed)}
+          >
+            {collapsed ? <FiChevronsRight /> : <FiChevronsLeft />}
+          </IconButton>
+        </Flex>
+        {/* Stays in place while the page scrolls; scrolls on its own when long. */}
+        <Box flex="1" overflowY="auto" px={collapsed ? 2 : 3} pb={4}>
+          <SidebarItems collapsed={collapsed} />
         </Box>
-      </Box>
+      </Flex>
     </>
   )
 }
