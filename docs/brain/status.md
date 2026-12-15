@@ -1,4 +1,4 @@
-# Status (as of 2026-12-15, branch feature/phase2-academic)
+# Status (as of 2026-12-15, branch feature/phase3-recipes)
 
 ## Modules
 | Module | Table | API prefix | FE page | Notes |
@@ -24,10 +24,12 @@
 | Supplier items (packs) | supplier_items | /inventory-items/{id}/supplier-items, /supplier-items | dialog on /inventory | priority 1/2 (one first choice); `pack_qty_base` computed on server |
 | Prices | supplier_item_prices | /supplier-items/{id}/prices | dialog on /inventory | history kept; one open price; `prices:write` |
 | Stock | stock_levels, stock_transactions, stock_counts | /stock | /stock, /stock-history, /stock-count | ledger is append-only (DB trigger); never below zero |
+| Recipes | recipes, recipe_ingredients | /recipes | /recipes, /recipes/$recipeId | `recipes:read`; owner edits with `write_own`, `write_any` edits all; ingredient grid saved as a whole; totals for N students |
 
 ## Gaps / next likely work
 - Phase 1 leftovers: spreadsheet import script (needs `openpyxl`: IT approval pending), Playwright tests for the new pages
-- Phase 3: recipes (see roadmap.md)
+- Phase 3 leftovers: import of the 68 Pastry recipe sheets (pass 2 of the import script, same `openpyxl` blocker); optional recipe sets
+- Phase 4: faculty order requests (see roadmap.md). Reuse `services/recipes.recipe_totals` for the calculated lines.
 - Existing courses have no program or level yet: set them on the Courses page (Directors can't edit a course without a program; Admin can)
 
 ## Known issues
@@ -62,3 +64,13 @@
 - Assignment links are soft-deleted (is_active false) and reactivated on re-assign. Only users holding the Director / Faculty role can be assigned.
 - Frontend: Programs, Semesters, Courses (rewritten on ResourcePage; old `components/Courses` removed), Offerings, item Levels dialog. `ResourcePage` gained `filters` and `lockedLabel` props.
 - Tests: `test_academic.py` (122 pass, excluding the known recovery-email failures)
+
+## Phase 3 (feature/phase3-recipes)
+- Migration e564f5eca113: recipes (name, description, program_id optional, owner_id, copied_from_id), recipe_ingredients (item, qty_per_student > 0, unit, note, sort_order)
+- `services/recipes.py`: `recipe_totals(session, [(recipe_id, students)])` = Σ qty_per_student × students in base units, merged by item (mass↔volume through item density); `check_ingredient`, `primary_packs`, `duplicate_recipe`
+- Routes: list (search, program, `mine`, inactive), CRUD, `POST /{id}/copy` (copy is owned by the copier; program kept unless sent, null clears it), `PUT /{id}/ingredients` (whole grid: rows with id update, new rows insert, missing rows are deactivated), `GET /{id}/totals?students=N` (with priority-1 pack and packs needed; no prices)
+- A unit used by an active recipe can't be deactivated (`unit_usage`)
+- Deactivating an inventory item doesn't check recipes; the grid flags inactive items
+- Frontend: Recipes library (ResourcePage), recipe detail with ingredient grid, item picker and totals; shared `components/Resource/FilterSelect.tsx`
+- Tests: `test_recipes.py` (132 pass, excluding the known recovery-email failure)
+- Local `CIL` not migrated yet: run `alembic upgrade head` (back up first) before using the Recipes pages

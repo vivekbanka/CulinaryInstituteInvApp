@@ -1303,3 +1303,117 @@ class ItemLevelsUpdate(SQLModel):
         if any(level < 1 or level > 5 for level in v):
             raise ValueError("Levels must be between 1 and 5")
         return sorted(set(v))
+
+
+# ---------------------------------------------------------------------------
+# Phase 3: recipes. Quantities are per student, in any unit convertible to the
+# item's base unit (services/recipes.py converts them). See docs/brain/roadmap.md.
+# ---------------------------------------------------------------------------
+
+
+# --- Recipes -------------------------------------------------------------------
+class RecipeBase(SQLModel):
+    name: str = Field(min_length=1, max_length=255)
+    description: str | None = Field(default=None, max_length=2000)
+    program_id: uuid.UUID | None = Field(default=None, foreign_key="programs.id")
+
+
+class RecipeCreate(RecipeBase):
+    pass
+
+
+class RecipeUpdate(SQLModel):
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    description: str | None = Field(default=None, max_length=2000)
+    program_id: uuid.UUID | None = None
+
+
+class Recipe(RecipeBase, AuditFields, table=True):
+    __tablename__ = "recipes"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    owner_id: uuid.UUID = Field(foreign_key="user.id", index=True)
+    copied_from_id: uuid.UUID | None = Field(default=None, foreign_key="recipes.id")
+
+
+class RecipePublic(RecipeBase, AuditPublic):
+    owner_id: uuid.UUID
+    owner: PersonRef | None = None
+    program_name: str | None = None
+    copied_from_id: uuid.UUID | None = None
+    ingredient_count: int = 0
+    can_edit: bool = False  # for the current user
+
+
+class RecipesPublic(SQLModel):
+    data: list[RecipePublic]
+    count: int
+
+
+class RecipeCopy(SQLModel):
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    program_id: uuid.UUID | None = None
+
+
+# --- Recipe ingredients ----------------------------------------------------------
+class RecipeIngredientBase(SQLModel):
+    item_id: uuid.UUID = Field(foreign_key="inventory_items.id", index=True)
+    qty_per_student: Decimal = Field(gt=0, **QTY)
+    unit_id: uuid.UUID = Field(foreign_key="units.id")
+    note: str | None = Field(default=None, max_length=255)
+
+
+class RecipeIngredient(RecipeIngredientBase, AuditFields, table=True):
+    """One ingredient line. Removing it from the grid sets is_active to false."""
+
+    __tablename__ = "recipe_ingredients"
+    __table_args__ = (
+        sa.CheckConstraint("qty_per_student > 0", name="ck_recipe_ingredients_qty"),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    recipe_id: uuid.UUID = Field(foreign_key="recipes.id", index=True)
+    sort_order: int = Field(default=0)
+
+
+class RecipeIngredientIn(RecipeIngredientBase):
+    """A grid row. With `id` it updates that line; without, it adds one."""
+
+    id: uuid.UUID | None = None
+
+
+class RecipeIngredientsUpdate(SQLModel):
+    ingredients: list[RecipeIngredientIn] = Field(default=[], max_length=500)
+
+
+class RecipeIngredientPublic(RecipeIngredientBase):
+    id: uuid.UUID
+    sort_order: int
+    item_code: str
+    item_name: str
+    item_is_active: bool
+    unit_code: str
+    base_unit_code: str
+    qty_base_per_student: Decimal | None = None  # None when the unit can't convert
+
+
+class RecipeDetailPublic(RecipePublic):
+    ingredients: list[RecipeIngredientPublic] = []
+
+
+class RecipeTotalLine(SQLModel):
+    item_id: uuid.UUID
+    item_code: str
+    item_name: str
+    item_is_active: bool
+    base_unit_code: str
+    qty_base_per_student: Decimal
+    total_base: Decimal
+    # Priority-1 supplier pack, when the item has one (no prices: Faculty see this)
+    pack_label: str | None = None
+    pack_qty_base: Decimal | None = None
+    packs: Decimal | None = None
+
+
+class RecipeTotalsPublic(SQLModel):
+    recipe_id: uuid.UUID
+    students: int
+    lines: list[RecipeTotalLine]

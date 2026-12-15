@@ -409,6 +409,110 @@ export type ProgramUpdate = {
   description?: string | null
 }
 
+export type RecipeCopy = {
+  name?: string | null
+  program_id?: string | null
+}
+
+export type RecipeCreate = {
+  name: string
+  description?: string | null
+  program_id?: string | null
+}
+
+export type RecipeDetailPublic = {
+  id: string
+  is_active: boolean
+  created_at: string
+  updated_at?: string | null
+  name: string
+  description?: string | null
+  program_id?: string | null
+  owner_id: string
+  owner?: PersonRef | null
+  program_name?: string | null
+  copied_from_id?: string | null
+  ingredient_count?: number
+  can_edit?: boolean
+  ingredients?: Array<RecipeIngredientPublic>
+}
+
+/**
+ * A grid row. With `id` it updates that line; without, it adds one.
+ */
+export type RecipeIngredientIn = {
+  item_id: string
+  qty_per_student: number | string
+  unit_id: string
+  note?: string | null
+  id?: string | null
+}
+
+export type RecipeIngredientPublic = {
+  item_id: string
+  qty_per_student: string
+  unit_id: string
+  note?: string | null
+  id: string
+  sort_order: number
+  item_code: string
+  item_name: string
+  item_is_active: boolean
+  unit_code: string
+  base_unit_code: string
+  qty_base_per_student?: string | null
+}
+
+export type RecipeIngredientsUpdate = {
+  ingredients?: Array<RecipeIngredientIn>
+}
+
+export type RecipePublic = {
+  id: string
+  is_active: boolean
+  created_at: string
+  updated_at?: string | null
+  name: string
+  description?: string | null
+  program_id?: string | null
+  owner_id: string
+  owner?: PersonRef | null
+  program_name?: string | null
+  copied_from_id?: string | null
+  ingredient_count?: number
+  can_edit?: boolean
+}
+
+export type RecipesPublic = {
+  data: Array<RecipePublic>
+  count: number
+}
+
+export type RecipeTotalLine = {
+  item_id: string
+  item_code: string
+  item_name: string
+  item_is_active: boolean
+  base_unit_code: string
+  qty_base_per_student: string
+  total_base: string
+  pack_label?: string | null
+  pack_qty_base?: string | null
+  packs?: string | null
+}
+
+export type RecipeTotalsPublic = {
+  recipe_id: string
+  students: number
+  lines: Array<RecipeTotalLine>
+}
+
+export type RecipeUpdate = {
+  name?: string | null
+  description?: string | null
+  program_id?: string | null
+}
+
 /**
  * Create Roles Claims
  */
@@ -1391,6 +1495,71 @@ export type ProgramRemoveDirectorData = {
 }
 
 export type ProgramRemoveDirectorResponse = ProgramPublic
+
+export type RecipeReadRecipesData = {
+  includeInactive?: boolean
+  limit?: number
+  mine?: boolean
+  programId?: string | null
+  search?: string | null
+  skip?: number
+  sortBy?: string | null
+  sortOrder?: string
+}
+
+export type RecipeReadRecipesResponse = RecipesPublic
+
+export type RecipeCreateRecipeData = {
+  requestBody: RecipeCreate
+}
+
+export type RecipeCreateRecipeResponse = RecipeDetailPublic
+
+export type RecipeReadRecipeData = {
+  id: string
+}
+
+export type RecipeReadRecipeResponse = RecipeDetailPublic
+
+export type RecipeUpdateRecipeData = {
+  id: string
+  requestBody: RecipeUpdate
+}
+
+export type RecipeUpdateRecipeResponse = RecipeDetailPublic
+
+export type RecipeCopyRecipeData = {
+  id: string
+  requestBody: RecipeCopy
+}
+
+export type RecipeCopyRecipeResponse = RecipeDetailPublic
+
+export type RecipeDeactivateRecipeData = {
+  id: string
+}
+
+export type RecipeDeactivateRecipeResponse = Message
+
+export type RecipeActivateRecipeData = {
+  id: string
+}
+
+export type RecipeActivateRecipeResponse = Message
+
+export type RecipeReplaceIngredientsData = {
+  id: string
+  requestBody: RecipeIngredientsUpdate
+}
+
+export type RecipeReplaceIngredientsResponse = RecipeDetailPublic
+
+export type RecipeReadRecipeTotalsData = {
+  id: string
+  students?: number
+}
+
+export type RecipeReadRecipeTotalsResponse = RecipeTotalsPublic
 
 export type RoleReadRolesData = {
   limit?: number

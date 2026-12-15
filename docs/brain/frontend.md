@@ -8,3 +8,5 @@
 - Auth: `src/hooks/useAuth.ts`, token in localStorage
 - E2E: Playwright in `frontend/tests` (template auth flows only)
 - Theme: brand tokens in `src/theme.tsx`; see `theme.md` for which token to use
+- Admin-style list pages: `components/Resource/ResourcePage.tsx`; toolbar dropdown filters: `components/Resource/FilterSelect.tsx`
+- Detail pages use flat route files: `recipes.index.tsx` (list) and `recipes.$recipeId.tsx` (detail), so no parent layout with `<Outlet/>` is needed

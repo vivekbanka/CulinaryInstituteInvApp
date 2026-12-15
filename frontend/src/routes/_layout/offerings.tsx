@@ -1,4 +1,4 @@
-import { Button, HStack, NativeSelect, Text } from "@chakra-ui/react"
+import { Button, HStack, Text } from "@chakra-ui/react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
@@ -14,6 +14,7 @@ import AssignPeopleDialog, {
   personLabel,
 } from "@/components/Academic/AssignPeopleDialog"
 import usePrograms from "@/components/Academic/usePrograms"
+import FilterSelect from "@/components/Resource/FilterSelect"
 import ResourcePage from "@/components/Resource/ResourcePage"
 import { semesterWeeks } from "@/components/Resource/format"
 import usePermissions from "@/hooks/usePermissions"
@@ -21,39 +22,6 @@ import usePermissions from "@/hooks/usePermissions"
 export const Route = createFileRoute("/_layout/offerings")({
   component: Offerings,
 })
-
-function FilterSelect({
-  label,
-  value,
-  onChange,
-  options,
-  allLabel,
-}: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  options: { value: string; label: string }[]
-  allLabel?: string
-}) {
-  return (
-    <NativeSelect.Root w="200px" flexShrink={0}>
-      <NativeSelect.Field
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label={label}
-        bg="bg.panel"
-      >
-        {allLabel !== undefined && <option value="">{allLabel}</option>}
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </NativeSelect.Field>
-      <NativeSelect.Indicator />
-    </NativeSelect.Root>
-  )
-}
 
 function Offerings() {
   const { can } = usePermissions()

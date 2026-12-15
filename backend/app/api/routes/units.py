@@ -14,6 +14,8 @@ from app.models import (
     InventoryItem,
     Message,
     PackPreviewEntry,
+    Recipe,
+    RecipeIngredient,
     SupplierItem,
     Unit,
     UnitAlias,
@@ -55,6 +57,20 @@ def unit_usage(session: SessionDep, unit: Unit) -> UsagePublic:
             UsageEntry(
                 kind="supplier_item", id=si.id, label=f"{item.code} {item.name} (pack)"
             )
+        )
+    recipes = session.exec(
+        select(Recipe)
+        .join(RecipeIngredient, col(RecipeIngredient.recipe_id) == Recipe.id)
+        .where(
+            RecipeIngredient.unit_id == unit.id,
+            col(RecipeIngredient.is_active).is_(True),
+            col(Recipe.is_active).is_(True),
+        )
+        .distinct()
+    ).all()
+    for recipe in recipes:
+        entries.append(
+            UsageEntry(kind="recipe", id=recipe.id, label=f"{recipe.name} (recipe)")
         )
     aliases = session.exec(
         select(func.count())
