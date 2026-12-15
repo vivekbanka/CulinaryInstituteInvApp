@@ -114,6 +114,56 @@ import type {
   OfferingAssignFacultyResponse,
   OfferingRemoveFacultyData,
   OfferingRemoveFacultyResponse,
+  OrderReadOrderBoardData,
+  OrderReadOrderBoardResponse,
+  OrderConsolidateOrderData,
+  OrderConsolidateOrderResponse,
+  OrderReadOrdersData,
+  OrderReadOrdersResponse,
+  OrderReadOrderData,
+  OrderReadOrderResponse,
+  OrderUpdateOrderNoteData,
+  OrderUpdateOrderNoteResponse,
+  OrderFinalizeOrderData,
+  OrderFinalizeOrderResponse,
+  OrderReopenOrderData,
+  OrderReopenOrderResponse,
+  OrderApproveOrderData,
+  OrderApproveOrderResponse,
+  OrderMarkOrderOrderedData,
+  OrderMarkOrderOrderedResponse,
+  OrderCancelOrderData,
+  OrderCancelOrderResponse,
+  OrderAdjustOrderLineData,
+  OrderAdjustOrderLineResponse,
+  OrderReceiveOrderData,
+  OrderReceiveOrderResponse,
+  OrderExportOrderData,
+  OrderExportOrderResponse,
+  OrderReadLineHistoryData,
+  OrderReadLineHistoryResponse,
+  OrderRequestReadOrderRequestsData,
+  OrderRequestReadOrderRequestsResponse,
+  OrderRequestOpenOrderRequestData,
+  OrderRequestOpenOrderRequestResponse,
+  OrderRequestReadOrderRequestData,
+  OrderRequestReadOrderRequestResponse,
+  OrderRequestAddRequestRecipeData,
+  OrderRequestAddRequestRecipeResponse,
+  OrderRequestUpdateRequestRecipeData,
+  OrderRequestUpdateRequestRecipeResponse,
+  OrderRequestRemoveRequestRecipeData,
+  OrderRequestRemoveRequestRecipeResponse,
+  OrderRequestAddManualLineData,
+  OrderRequestAddManualLineResponse,
+  OrderRequestRemoveManualLineData,
+  OrderRequestRemoveManualLineResponse,
+  OrderRequestSubmitOrderRequestData,
+  OrderRequestSubmitOrderRequestResponse,
+  OrderRequestReturnOrderRequestData,
+  OrderRequestReturnOrderRequestResponse,
+  OrderRequestDeleteOrderRequestData,
+  OrderRequestDeleteOrderRequestResponse,
   PackTypeReadPackTypesData,
   PackTypeReadPackTypesResponse,
   PackTypeCreatePackTypeData,
@@ -497,6 +547,7 @@ export class InventoryItemService {
    * @param data.search
    * @param data.itemSubcategoryId
    * @param data.includeInactive
+   * @param data.level
    * @param data.sortBy
    * @param data.sortOrder
    * @returns InventoryItemsPublic Successful Response
@@ -514,6 +565,7 @@ export class InventoryItemService {
         search: data.search,
         item_subcategory_id: data.itemSubcategoryId,
         include_inactive: data.includeInactive,
+        level: data.level,
         sortBy: data.sortBy,
         sortOrder: data.sortOrder,
       },
@@ -1656,6 +1708,625 @@ export class OfferingService {
       path: {
         id: data.id,
         user_id: data.userId,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
+export class OrderService {
+  /**
+   * Read Order Board
+   * Every offering in the program that runs that week, with its request (if any).
+   * @param data The data for the request.
+   * @param data.programId
+   * @param data.semesterId
+   * @param data.weekNo
+   * @returns OrderBoard Successful Response
+   * @throws ApiError
+   */
+  public static readOrderBoard(
+    data: OrderReadOrderBoardData,
+  ): CancelablePromise<OrderReadOrderBoardResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/orders/board",
+      query: {
+        program_id: data.programId,
+        semester_id: data.semesterId,
+        week_no: data.weekNo,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Consolidate Order
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns OrderDetail Successful Response
+   * @throws ApiError
+   */
+  public static consolidateOrder(
+    data: OrderConsolidateOrderData,
+  ): CancelablePromise<OrderConsolidateOrderResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/orders/consolidate",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Orders
+   * @param data The data for the request.
+   * @param data.programId
+   * @param data.semesterId
+   * @param data.status
+   * @param data.includeCancelled
+   * @param data.skip
+   * @param data.limit
+   * @returns OrdersPublic Successful Response
+   * @throws ApiError
+   */
+  public static readOrders(
+    data: OrderReadOrdersData = {},
+  ): CancelablePromise<OrderReadOrdersResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/orders/",
+      query: {
+        program_id: data.programId,
+        semester_id: data.semesterId,
+        status: data.status,
+        include_cancelled: data.includeCancelled,
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Order
+   * @param data The data for the request.
+   * @param data.id
+   * @returns OrderDetail Successful Response
+   * @throws ApiError
+   */
+  public static readOrder(
+    data: OrderReadOrderData,
+  ): CancelablePromise<OrderReadOrderResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/orders/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Order Note
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns OrderDetail Successful Response
+   * @throws ApiError
+   */
+  public static updateOrderNote(
+    data: OrderUpdateOrderNoteData,
+  ): CancelablePromise<OrderUpdateOrderNoteResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/orders/{id}/note",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Finalize Order
+   * @param data The data for the request.
+   * @param data.id
+   * @returns OrderDetail Successful Response
+   * @throws ApiError
+   */
+  public static finalizeOrder(
+    data: OrderFinalizeOrderData,
+  ): CancelablePromise<OrderFinalizeOrderResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/orders/{id}/finalize",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Reopen Order
+   * @param data The data for the request.
+   * @param data.id
+   * @returns OrderDetail Successful Response
+   * @throws ApiError
+   */
+  public static reopenOrder(
+    data: OrderReopenOrderData,
+  ): CancelablePromise<OrderReopenOrderResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/orders/{id}/reopen",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Approve Order
+   * @param data The data for the request.
+   * @param data.id
+   * @returns OrderDetail Successful Response
+   * @throws ApiError
+   */
+  public static approveOrder(
+    data: OrderApproveOrderData,
+  ): CancelablePromise<OrderApproveOrderResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/orders/{id}/approve",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Mark Order Ordered
+   * @param data The data for the request.
+   * @param data.id
+   * @returns OrderDetail Successful Response
+   * @throws ApiError
+   */
+  public static markOrderOrdered(
+    data: OrderMarkOrderOrderedData,
+  ): CancelablePromise<OrderMarkOrderOrderedResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/orders/{id}/mark-ordered",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Cancel Order
+   * Directors cancel drafts and finalized orders; after purchasing approval only Admin.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns OrderDetail Successful Response
+   * @throws ApiError
+   */
+  public static cancelOrder(
+    data: OrderCancelOrderData,
+  ): CancelablePromise<OrderCancelOrderResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/orders/{id}/cancel",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Adjust Order Line
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.lineId
+   * @param data.requestBody
+   * @returns OrderDetail Successful Response
+   * @throws ApiError
+   */
+  public static adjustOrderLine(
+    data: OrderAdjustOrderLineData,
+  ): CancelablePromise<OrderAdjustOrderLineResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/orders/{id}/lines/{line_id}",
+      path: {
+        id: data.id,
+        line_id: data.lineId,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Receive Order
+   * Record a delivery: packs received per line become `receive` stock transactions.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns OrderDetail Successful Response
+   * @throws ApiError
+   */
+  public static receiveOrder(
+    data: OrderReceiveOrderData,
+  ): CancelablePromise<OrderReceiveOrderResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/orders/{id}/receive",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Export Order
+   * Download the order form (.xlsx): order sheet plus one sheet per supplier.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static exportOrder(
+    data: OrderExportOrderData,
+  ): CancelablePromise<OrderExportOrderResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/orders/{id}/export",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Line History
+   * Adjustments made to a line, oldest first (as readable messages).
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.lineId
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static readLineHistory(
+    data: OrderReadLineHistoryData,
+  ): CancelablePromise<OrderReadLineHistoryResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/orders/{id}/lines/{line_id}/history",
+      path: {
+        id: data.id,
+        line_id: data.lineId,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
+export class OrderRequestService {
+  /**
+   * Read Order Requests
+   * Requests for offerings the user can see (assigned, directed programs, or all).
+   * @param data The data for the request.
+   * @param data.semesterId
+   * @param data.offeringId
+   * @param data.programId
+   * @param data.weekNo
+   * @param data.status
+   * @param data.skip
+   * @param data.limit
+   * @returns OrderRequestsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readOrderRequests(
+    data: OrderRequestReadOrderRequestsData = {},
+  ): CancelablePromise<OrderRequestReadOrderRequestsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/order-requests/",
+      query: {
+        semester_id: data.semesterId,
+        offering_id: data.offeringId,
+        program_id: data.programId,
+        week_no: data.weekNo,
+        status: data.status,
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Open Order Request
+   * Return the offering's request for the week, creating a draft if there is none.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns OrderRequestDetail Successful Response
+   * @throws ApiError
+   */
+  public static openOrderRequest(
+    data: OrderRequestOpenOrderRequestData,
+  ): CancelablePromise<OrderRequestOpenOrderRequestResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/order-requests/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Order Request
+   * @param data The data for the request.
+   * @param data.id
+   * @returns OrderRequestDetail Successful Response
+   * @throws ApiError
+   */
+  public static readOrderRequest(
+    data: OrderRequestReadOrderRequestData,
+  ): CancelablePromise<OrderRequestReadOrderRequestResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/order-requests/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Add Request Recipe
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns OrderRequestDetail Successful Response
+   * @throws ApiError
+   */
+  public static addRequestRecipe(
+    data: OrderRequestAddRequestRecipeData,
+  ): CancelablePromise<OrderRequestAddRequestRecipeResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/order-requests/{id}/recipes",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Request Recipe
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.rrId
+   * @param data.requestBody
+   * @returns OrderRequestDetail Successful Response
+   * @throws ApiError
+   */
+  public static updateRequestRecipe(
+    data: OrderRequestUpdateRequestRecipeData,
+  ): CancelablePromise<OrderRequestUpdateRequestRecipeResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/order-requests/{id}/recipes/{rr_id}",
+      path: {
+        id: data.id,
+        rr_id: data.rrId,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Remove Request Recipe
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.rrId
+   * @returns OrderRequestDetail Successful Response
+   * @throws ApiError
+   */
+  public static removeRequestRecipe(
+    data: OrderRequestRemoveRequestRecipeData,
+  ): CancelablePromise<OrderRequestRemoveRequestRecipeResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/order-requests/{id}/recipes/{rr_id}",
+      path: {
+        id: data.id,
+        rr_id: data.rrId,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Add Manual Line
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns OrderRequestDetail Successful Response
+   * @throws ApiError
+   */
+  public static addManualLine(
+    data: OrderRequestAddManualLineData,
+  ): CancelablePromise<OrderRequestAddManualLineResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/order-requests/{id}/lines",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Remove Manual Line
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.lineId
+   * @returns OrderRequestDetail Successful Response
+   * @throws ApiError
+   */
+  public static removeManualLine(
+    data: OrderRequestRemoveManualLineData,
+  ): CancelablePromise<OrderRequestRemoveManualLineResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/order-requests/{id}/lines/{line_id}",
+      path: {
+        id: data.id,
+        line_id: data.lineId,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Submit Order Request
+   * @param data The data for the request.
+   * @param data.id
+   * @returns OrderRequestDetail Successful Response
+   * @throws ApiError
+   */
+  public static submitOrderRequest(
+    data: OrderRequestSubmitOrderRequestData,
+  ): CancelablePromise<OrderRequestSubmitOrderRequestResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/order-requests/{id}/submit",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Return Order Request
+   * Director sends a submitted request back (or reopens a consolidated one while
+   * the order is still a draft; the order is rebuilt without it).
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns OrderRequestDetail Successful Response
+   * @throws ApiError
+   */
+  public static returnOrderRequest(
+    data: OrderRequestReturnOrderRequestData,
+  ): CancelablePromise<OrderRequestReturnOrderRequestResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/order-requests/{id}/return",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Delete Order Request
+   * Discard a draft or returned request (soft delete).
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deleteOrderRequest(
+    data: OrderRequestDeleteOrderRequestData,
+  ): CancelablePromise<OrderRequestDeleteOrderRequestResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/order-requests/{id}/deactivate",
+      path: {
+        id: data.id,
       },
       errors: {
         422: "Validation Error",

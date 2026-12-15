@@ -10,14 +10,17 @@ import {
   FiBox,
   FiBriefcase,
   FiCalendar,
+  FiCheckSquare,
   FiChevronDown,
   FiChevronRight,
   FiClipboard,
   FiClock,
+  FiEdit3,
   FiHome,
   FiLayers,
   FiPackage,
   FiSettings,
+  FiShoppingCart,
   FiTag,
   FiTruck,
   FiUsers,
@@ -83,6 +86,21 @@ function useNavGroups(): Group[] {
       ? [{ icon: PiChefHat, title: "Recipes", path: "/recipes" }]
       : []),
   ]
+  const ordering: Item[] = [
+    ...(can("orders:request_own") ||
+    can("orders:request_program") ||
+    can("orders:view_program")
+      ? [{ icon: FiEdit3, title: "My Courses", path: "/my-courses" }]
+      : []),
+    ...(can("orders:view_program")
+      ? [{ icon: FiCheckSquare, title: "Order Board", path: "/order-board" }]
+      : []),
+    ...(can("orders:view_program") ||
+    can("orders:approve_purchasing") ||
+    can("stock:receive")
+      ? [{ icon: FiShoppingCart, title: "Orders", path: "/orders" }]
+      : []),
+  ]
   const inventory: Item[] = [
     { icon: FiBox, title: "Inventory Items", path: "/inventory" },
     { icon: FiLayers, title: "Stock", path: "/stock" },
@@ -102,6 +120,7 @@ function useNavGroups(): Group[] {
 
   return [
     { key: "menu", title: "Menu", items: menu },
+    { key: "ordering", title: "Ordering", items: ordering },
     { key: "academic", title: "Academic", items: academic },
     { key: "inventory", title: "Inventory", items: inventory },
     { key: "master", title: "Master Data", items: masterData },

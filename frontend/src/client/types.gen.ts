@@ -10,6 +10,16 @@ export type AliasResolution = {
   message?: string | null
 }
 
+export type BoardRow = {
+  offering_id: string
+  course_name: string
+  course_level: number | null
+  location_name: string
+  student_count: number
+  faculty?: Array<PersonRef>
+  request?: OrderRequestPublic | null
+}
+
 export type Body_login_login_access_token = {
   grant_type?: string | null
   username: string
@@ -17,6 +27,12 @@ export type Body_login_login_access_token = {
   scope?: string
   client_id?: string | null
   client_secret?: string | null
+}
+
+export type ConsolidateIn = {
+  program_id: string
+  semester_id: string
+  week_no: number
 }
 
 export type CourseOfferingCreate = {
@@ -277,6 +293,13 @@ export type ItemUpdate = {
   description?: string | null
 }
 
+export type LineAdjustIn = {
+  packs: number | string
+  note: string
+}
+
+export type LineSource = "recipe" | "manual"
+
 /**
  * Model for creating Locations
  */
@@ -314,6 +337,13 @@ export type LocationsUpdate = {
   location_is_active?: boolean | null
 }
 
+export type ManualLineIn = {
+  item_id: string
+  qty: number | string
+  unit_id: string
+  note?: string | null
+}
+
 export type Message = {
   message: string
 }
@@ -322,6 +352,163 @@ export type NewPassword = {
   token: string
   new_password: string
 }
+
+export type OrderBoard = {
+  program_id: string
+  semester_id: string
+  week_no: number
+  rows: Array<BoardRow>
+  order?: OrderPublic | null
+}
+
+export type OrderDetail = {
+  id: string
+  program_id: string
+  program_name: string
+  semester_id: string
+  semester_name: string
+  week_no: number
+  status: OrderStatus
+  note?: string | null
+  created_at: string
+  consolidated_at?: string | null
+  consolidated_by?: PersonRef | null
+  finalized_at?: string | null
+  approved_at?: string | null
+  ordered_at?: string | null
+  received_at?: string | null
+  line_count?: number
+  request_count?: number
+  total_cost?: string | null
+  lines?: Array<OrderLinePublic>
+  requests?: Array<OrderRequestPublic>
+}
+
+export type OrderLinePublic = {
+  id: string
+  item_id: string
+  item_code: string
+  item_name: string
+  section: string | null
+  base_unit_code: string
+  location_id: string
+  location_name: string
+  requested_qty: string
+  on_hand_used: string
+  net_qty: string
+  supplier_item_id: string | null
+  supplier_name: string | null
+  supplier_sku: string | null
+  pack_label: string | null
+  pack_qty_base: string | null
+  calculated_packs: string
+  packs: string
+  manual_adjustment: boolean
+  note: string | null
+  received_packs: string
+  unit_price?: string | null
+  line_cost?: string | null
+}
+
+export type OrderNoteIn = {
+  note?: string | null
+}
+
+export type OrderPublic = {
+  id: string
+  program_id: string
+  program_name: string
+  semester_id: string
+  semester_name: string
+  week_no: number
+  status: OrderStatus
+  note?: string | null
+  created_at: string
+  consolidated_at?: string | null
+  consolidated_by?: PersonRef | null
+  finalized_at?: string | null
+  approved_at?: string | null
+  ordered_at?: string | null
+  received_at?: string | null
+  line_count?: number
+  request_count?: number
+  total_cost?: string | null
+}
+
+export type OrderRequestDetail = {
+  id: string
+  offering_id: string
+  week_no: number
+  status: RequestStatus
+  is_active: boolean
+  course_name: string
+  course_level: number | null
+  program_id: string | null
+  program_name: string | null
+  semester_id: string
+  semester_name: string
+  location_id: string
+  location_name: string
+  offering_students: number
+  created_at: string
+  created_by?: PersonRef | null
+  submitted_at?: string | null
+  submitted_by?: PersonRef | null
+  return_note?: string | null
+  order_id?: string | null
+  line_count?: number
+  can_edit?: boolean
+  recipes?: Array<RequestRecipePublic>
+  items?: Array<RequestItemTotal>
+}
+
+export type OrderRequestOpen = {
+  offering_id: string
+  week_no: number
+}
+
+export type OrderRequestPublic = {
+  id: string
+  offering_id: string
+  week_no: number
+  status: RequestStatus
+  is_active: boolean
+  course_name: string
+  course_level: number | null
+  program_id: string | null
+  program_name: string | null
+  semester_id: string
+  semester_name: string
+  location_id: string
+  location_name: string
+  offering_students: number
+  created_at: string
+  created_by?: PersonRef | null
+  submitted_at?: string | null
+  submitted_by?: PersonRef | null
+  return_note?: string | null
+  order_id?: string | null
+  line_count?: number
+  can_edit?: boolean
+}
+
+export type OrderRequestsPublic = {
+  data: Array<OrderRequestPublic>
+  count: number
+}
+
+export type OrdersPublic = {
+  data: Array<OrderPublic>
+  count: number
+}
+
+export type OrderStatus =
+  | "draft"
+  | "finalized"
+  | "purchasing_approved"
+  | "ordered"
+  | "received"
+  | "cancelled"
 
 export type PackPreviewEntry = {
   supplier_item_id: string
@@ -407,6 +594,17 @@ export type ProgramUpdate = {
   code?: string | null
   name?: string | null
   description?: string | null
+}
+
+export type ReceiveIn = {
+  lines?: Array<ReceiveLineIn>
+  complete?: boolean
+  note?: string | null
+}
+
+export type ReceiveLineIn = {
+  line_id: string
+  packs: number | string
 }
 
 export type RecipeCopy = {
@@ -511,6 +709,50 @@ export type RecipeUpdate = {
   name?: string | null
   description?: string | null
   program_id?: string | null
+}
+
+/**
+ * All of a request's lines for one item, merged.
+ */
+export type RequestItemTotal = {
+  item_id: string
+  item_code: string
+  item_name: string
+  base_unit_code: string
+  qty: string
+  lines: Array<RequestLinePublic>
+}
+
+export type RequestLinePublic = {
+  id: string
+  item_id: string
+  qty: string
+  source: LineSource
+  request_recipe_id?: string | null
+  note?: string | null
+}
+
+export type RequestRecipeIn = {
+  recipe_id: string
+  student_count?: number | null
+}
+
+export type RequestRecipePublic = {
+  id: string
+  recipe_id: string
+  recipe_name: string
+  recipe_is_active: boolean
+  student_count: number
+}
+
+export type RequestRecipeUpdate = {
+  student_count: number
+}
+
+export type RequestStatus = "draft" | "submitted" | "returned" | "consolidated"
+
+export type ReturnNote = {
+  note: string
 }
 
 /**
@@ -1054,6 +1296,7 @@ export type CourseActivateCourseResponse = Message
 export type InventoryItemReadInventoryItemsData = {
   includeInactive?: boolean
   itemSubcategoryId?: string | null
+  level?: number | null
   limit?: number
   search?: string | null
   skip?: number
@@ -1377,6 +1620,181 @@ export type OfferingRemoveFacultyData = {
 }
 
 export type OfferingRemoveFacultyResponse = CourseOfferingPublic
+
+export type OrderReadOrderBoardData = {
+  programId: string
+  semesterId: string
+  weekNo: number
+}
+
+export type OrderReadOrderBoardResponse = OrderBoard
+
+export type OrderConsolidateOrderData = {
+  requestBody: ConsolidateIn
+}
+
+export type OrderConsolidateOrderResponse = OrderDetail
+
+export type OrderReadOrdersData = {
+  includeCancelled?: boolean
+  limit?: number
+  programId?: string | null
+  semesterId?: string | null
+  skip?: number
+  status?: OrderStatus | null
+}
+
+export type OrderReadOrdersResponse = OrdersPublic
+
+export type OrderReadOrderData = {
+  id: string
+}
+
+export type OrderReadOrderResponse = OrderDetail
+
+export type OrderUpdateOrderNoteData = {
+  id: string
+  requestBody: OrderNoteIn
+}
+
+export type OrderUpdateOrderNoteResponse = OrderDetail
+
+export type OrderFinalizeOrderData = {
+  id: string
+}
+
+export type OrderFinalizeOrderResponse = OrderDetail
+
+export type OrderReopenOrderData = {
+  id: string
+}
+
+export type OrderReopenOrderResponse = OrderDetail
+
+export type OrderApproveOrderData = {
+  id: string
+}
+
+export type OrderApproveOrderResponse = OrderDetail
+
+export type OrderMarkOrderOrderedData = {
+  id: string
+}
+
+export type OrderMarkOrderOrderedResponse = OrderDetail
+
+export type OrderCancelOrderData = {
+  id: string
+}
+
+export type OrderCancelOrderResponse = OrderDetail
+
+export type OrderAdjustOrderLineData = {
+  id: string
+  lineId: string
+  requestBody: LineAdjustIn
+}
+
+export type OrderAdjustOrderLineResponse = OrderDetail
+
+export type OrderReceiveOrderData = {
+  id: string
+  requestBody: ReceiveIn
+}
+
+export type OrderReceiveOrderResponse = OrderDetail
+
+export type OrderExportOrderData = {
+  id: string
+}
+
+export type OrderExportOrderResponse = unknown
+
+export type OrderReadLineHistoryData = {
+  id: string
+  lineId: string
+}
+
+export type OrderReadLineHistoryResponse = Array<Message>
+
+export type OrderRequestReadOrderRequestsData = {
+  limit?: number
+  offeringId?: string | null
+  programId?: string | null
+  semesterId?: string | null
+  skip?: number
+  status?: RequestStatus | null
+  weekNo?: number | null
+}
+
+export type OrderRequestReadOrderRequestsResponse = OrderRequestsPublic
+
+export type OrderRequestOpenOrderRequestData = {
+  requestBody: OrderRequestOpen
+}
+
+export type OrderRequestOpenOrderRequestResponse = OrderRequestDetail
+
+export type OrderRequestReadOrderRequestData = {
+  id: string
+}
+
+export type OrderRequestReadOrderRequestResponse = OrderRequestDetail
+
+export type OrderRequestAddRequestRecipeData = {
+  id: string
+  requestBody: RequestRecipeIn
+}
+
+export type OrderRequestAddRequestRecipeResponse = OrderRequestDetail
+
+export type OrderRequestUpdateRequestRecipeData = {
+  id: string
+  requestBody: RequestRecipeUpdate
+  rrId: string
+}
+
+export type OrderRequestUpdateRequestRecipeResponse = OrderRequestDetail
+
+export type OrderRequestRemoveRequestRecipeData = {
+  id: string
+  rrId: string
+}
+
+export type OrderRequestRemoveRequestRecipeResponse = OrderRequestDetail
+
+export type OrderRequestAddManualLineData = {
+  id: string
+  requestBody: ManualLineIn
+}
+
+export type OrderRequestAddManualLineResponse = OrderRequestDetail
+
+export type OrderRequestRemoveManualLineData = {
+  id: string
+  lineId: string
+}
+
+export type OrderRequestRemoveManualLineResponse = OrderRequestDetail
+
+export type OrderRequestSubmitOrderRequestData = {
+  id: string
+}
+
+export type OrderRequestSubmitOrderRequestResponse = OrderRequestDetail
+
+export type OrderRequestReturnOrderRequestData = {
+  id: string
+  requestBody: ReturnNote
+}
+
+export type OrderRequestReturnOrderRequestResponse = OrderRequestDetail
+
+export type OrderRequestDeleteOrderRequestData = {
+  id: string
+}
+
+export type OrderRequestDeleteOrderRequestResponse = Message
 
 export type PackTypeReadPackTypesData = {
   includeInactive?: boolean

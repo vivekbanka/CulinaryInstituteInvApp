@@ -1417,3 +1417,382 @@ class RecipeTotalsPublic(SQLModel):
     recipe_id: uuid.UUID
     students: int
     lines: list[RecipeTotalLine]
+
+
+# ---------------------------------------------------------------------------
+# Phase 4: faculty order requests, consolidated weekly orders, purchasing and
+# receiving. Quantities are in the item's base unit. See docs/brain/roadmap.md.
+# ---------------------------------------------------------------------------
+
+
+class RequestStatus(str, enum.Enum):
+    draft = "draft"
+    submitted = "submitted"
+    returned = "returned"
+    consolidated = "consolidated"
+
+
+class LineSource(str, enum.Enum):
+    recipe = "recipe"
+    manual = "manual"
+
+
+class OrderStatus(str, enum.Enum):
+    draft = "draft"
+    finalized = "finalized"
+    purchasing_approved = "purchasing_approved"
+    ordered = "ordered"
+    received = "received"
+    cancelled = "cancelled"
+
+
+# --- Order requests (one per offering and week) ---------------------------------
+class OrderRequest(AuditFields, table=True):
+    __tablename__ = "order_requests"
+    __table_args__ = (
+        sa.CheckConstraint("week_no >= 1", name="ck_order_requests_week"),
+        sa.CheckConstraint(
+            "status in ('draft','submitted','returned','consolidated')",
+            name="ck_order_requests_status",
+        ),
+        sa.Index(
+            "uq_order_requests_offering_week",
+            "offering_id",
+            "week_no",
+            unique=True,
+            postgresql_where=sa.text("is_active"),
+        ),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    offering_id: uuid.UUID = Field(foreign_key="course_offerings.id", index=True)
+    week_no: int = Field(ge=1)
+    status: RequestStatus = Field(default=RequestStatus.draft, sa_type=sa.String(20))
+    submitted_at: datetime | None = None
+    submitted_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+    return_note: str | None = Field(default=None, max_length=1000)
+    order_id: uuid.UUID | None = Field(default=None, foreign_key="orders.id", index=True)
+
+
+class OrderRequestRecipe(AuditFields, table=True):
+    """A recipe chosen on a request. Removing it sets is_active to false."""
+
+    __tablename__ = "order_request_recipes"
+    __table_args__ = (
+        sa.CheckConstraint("student_count >= 0", name="ck_order_request_recipes_students"),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    request_id: uuid.UUID = Field(foreign_key="order_requests.id", index=True)
+    recipe_id: uuid.UUID = Field(foreign_key="recipes.id")
+    student_count: int = Field(ge=0)
+
+
+class OrderRequestLine(AuditFields, table=True):
+    """Recipe lines are recalculated (old ones deactivated) whenever the request's
+    recipes or student counts change; manual lines are entered by hand."""
+
+    __tablename__ = "order_request_lines"
+    __table_args__ = (
+        sa.CheckConstraint("qty > 0", name="ck_order_request_lines_qty"),
+        sa.CheckConstraint(
+            "(source = 'recipe') = (request_recipe_id IS NOT NULL)",
+            name="ck_order_request_lines_source",
+        ),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    request_id: uuid.UUID = Field(foreign_key="order_requests.id", index=True)
+    item_id: uuid.UUID = Field(foreign_key="inventory_items.id")
+    qty: Decimal = Field(gt=0, **QTY)  # base unit
+    source: LineSource = Field(sa_type=sa.String(10))
+    request_recipe_id: uuid.UUID | None = Field(
+        default=None, foreign_key="order_request_recipes.id"
+    )
+    note: str | None = Field(default=None, max_length=255)
+
+
+# --- Orders (one per program, semester and week) -----------------------------------
+class Order(AuditFields, table=True):
+    __tablename__ = "orders"
+    __table_args__ = (
+        sa.CheckConstraint("week_no >= 1", name="ck_orders_week"),
+        sa.CheckConstraint(
+            "status in ('draft','finalized','purchasing_approved','ordered','received','cancelled')",
+            name="ck_orders_status",
+        ),
+        sa.Index(
+            "uq_orders_program_semester_week",
+            "program_id",
+            "semester_id",
+            "week_no",
+            unique=True,
+            postgresql_where=sa.text("status <> 'cancelled'"),
+        ),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    program_id: uuid.UUID = Field(foreign_key="programs.id", index=True)
+    semester_id: uuid.UUID = Field(foreign_key="semesters.semester_id", index=True)
+    week_no: int = Field(ge=1)
+    status: OrderStatus = Field(default=OrderStatus.draft, sa_type=sa.String(20))
+    consolidated_at: datetime | None = None
+    consolidated_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+    finalized_at: datetime | None = None
+    finalized_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+    approved_at: datetime | None = None
+    approved_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+    ordered_at: datetime | None = None
+    ordered_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+    received_at: datetime | None = None
+    received_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+    note: str | None = Field(default=None, max_length=1000)
+
+
+class OrderLine(AuditFields, table=True):
+    """One item at one location. Pack contents, label and price are copied here,
+    so later master-data changes never alter the order."""
+
+    __tablename__ = "order_lines"
+    __table_args__ = (
+        sa.CheckConstraint(
+            "requested_qty >= 0 AND on_hand_used >= 0 AND net_qty >= 0",
+            name="ck_order_lines_qty",
+        ),
+        sa.CheckConstraint(
+            "calculated_packs >= 0 AND packs >= 0 AND received_packs >= 0",
+            name="ck_order_lines_packs",
+        ),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    order_id: uuid.UUID = Field(foreign_key="orders.id", index=True)
+    item_id: uuid.UUID = Field(foreign_key="inventory_items.id")
+    location_id: uuid.UUID = Field(foreign_key="locations.location_id")
+    requested_qty: Decimal = Field(**QTY)
+    on_hand_used: Decimal = Field(default=Decimal(0), **QTY)
+    net_qty: Decimal = Field(**QTY)
+    supplier_item_id: uuid.UUID | None = Field(
+        default=None, foreign_key="supplier_items.id"
+    )
+    pack_qty_base: Decimal | None = Field(default=None, **QTY)
+    pack_label: str | None = Field(default=None, max_length=100)
+    calculated_packs: Decimal = Field(default=Decimal(0), **QTY)
+    packs: Decimal = Field(default=Decimal(0), **QTY)  # after adjustment
+    unit_price_snapshot: Decimal | None = Field(default=None, **MONEY)
+    manual_adjustment: bool = Field(default=False)
+    note: str | None = Field(default=None, max_length=500)
+    received_packs: Decimal = Field(default=Decimal(0), **QTY)
+
+
+class OrderLineSource(SQLModel, table=True):
+    """Which request lines make up an order line (traceability)."""
+
+    __tablename__ = "order_line_sources"
+    __table_args__ = (
+        sa.UniqueConstraint(
+            "order_line_id", "request_line_id", name="uq_order_line_sources"
+        ),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    order_line_id: uuid.UUID = Field(foreign_key="order_lines.id", index=True)
+    request_line_id: uuid.UUID = Field(foreign_key="order_request_lines.id")
+
+
+class OrderLineAdjustment(SQLModel, table=True):
+    """Append-only record of every manual change to an order line's packs."""
+
+    __tablename__ = "order_line_adjustments"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    order_line_id: uuid.UUID = Field(foreign_key="order_lines.id", index=True)
+    old_packs: Decimal = Field(**QTY)
+    new_packs: Decimal = Field(**QTY)
+    note: str | None = Field(default=None, max_length=500)
+    created_at: datetime = Field(default_factory=_now)
+    created_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+
+
+# --- API schemas: requests ----------------------------------------------------------
+class OrderRequestOpen(SQLModel):
+    offering_id: uuid.UUID
+    week_no: int = Field(ge=1)
+
+
+class RequestRecipeIn(SQLModel):
+    recipe_id: uuid.UUID
+    student_count: int | None = Field(default=None, ge=0, le=10000)  # None: offering's count
+
+
+class RequestRecipeUpdate(SQLModel):
+    student_count: int = Field(ge=0, le=10000)
+
+
+class ManualLineIn(SQLModel):
+    item_id: uuid.UUID
+    qty: Decimal = Field(gt=0, **QTY)
+    unit_id: uuid.UUID
+    note: str | None = Field(default=None, max_length=255)
+
+
+class ReturnNote(SQLModel):
+    note: str = Field(min_length=1, max_length=1000)
+
+
+class RequestRecipePublic(SQLModel):
+    id: uuid.UUID
+    recipe_id: uuid.UUID
+    recipe_name: str
+    recipe_is_active: bool
+    student_count: int
+
+
+class RequestLinePublic(SQLModel):
+    id: uuid.UUID
+    item_id: uuid.UUID
+    qty: Decimal
+    source: LineSource
+    request_recipe_id: uuid.UUID | None = None
+    note: str | None = None
+
+
+class RequestItemTotal(SQLModel):
+    """All of a request's lines for one item, merged."""
+
+    item_id: uuid.UUID
+    item_code: str
+    item_name: str
+    base_unit_code: str
+    qty: Decimal
+    lines: list[RequestLinePublic]
+
+
+class OrderRequestPublic(SQLModel):
+    id: uuid.UUID
+    offering_id: uuid.UUID
+    week_no: int
+    status: RequestStatus
+    is_active: bool
+    course_name: str
+    course_level: int | None
+    program_id: uuid.UUID | None
+    program_name: str | None
+    semester_id: uuid.UUID
+    semester_name: str
+    location_id: uuid.UUID
+    location_name: str
+    offering_students: int
+    created_at: datetime
+    created_by: PersonRef | None = None
+    submitted_at: datetime | None = None
+    submitted_by: PersonRef | None = None
+    return_note: str | None = None
+    order_id: uuid.UUID | None = None
+    line_count: int = 0
+    can_edit: bool = False
+
+
+class OrderRequestDetail(OrderRequestPublic):
+    recipes: list[RequestRecipePublic] = []
+    items: list[RequestItemTotal] = []
+
+
+class OrderRequestsPublic(SQLModel):
+    data: list[OrderRequestPublic]
+    count: int
+
+
+# --- API schemas: board and orders ----------------------------------------------------
+class ConsolidateIn(SQLModel):
+    program_id: uuid.UUID
+    semester_id: uuid.UUID
+    week_no: int = Field(ge=1)
+
+
+class OrderPublic(SQLModel):
+    id: uuid.UUID
+    program_id: uuid.UUID
+    program_name: str
+    semester_id: uuid.UUID
+    semester_name: str
+    week_no: int
+    status: OrderStatus
+    note: str | None = None
+    created_at: datetime
+    consolidated_at: datetime | None = None
+    consolidated_by: PersonRef | None = None
+    finalized_at: datetime | None = None
+    approved_at: datetime | None = None
+    ordered_at: datetime | None = None
+    received_at: datetime | None = None
+    line_count: int = 0
+    request_count: int = 0
+    total_cost: Decimal | None = None  # None for users who can't see prices
+
+
+class OrdersPublic(SQLModel):
+    data: list[OrderPublic]
+    count: int
+
+
+class BoardRow(SQLModel):
+    offering_id: uuid.UUID
+    course_name: str
+    course_level: int | None
+    location_name: str
+    student_count: int
+    faculty: list[PersonRef] = []
+    request: OrderRequestPublic | None = None
+
+
+class OrderBoard(SQLModel):
+    program_id: uuid.UUID
+    semester_id: uuid.UUID
+    week_no: int
+    rows: list[BoardRow]
+    order: OrderPublic | None = None
+
+
+class OrderLinePublic(SQLModel):
+    id: uuid.UUID
+    item_id: uuid.UUID
+    item_code: str
+    item_name: str
+    section: str | None
+    base_unit_code: str
+    location_id: uuid.UUID
+    location_name: str
+    requested_qty: Decimal
+    on_hand_used: Decimal
+    net_qty: Decimal
+    supplier_item_id: uuid.UUID | None
+    supplier_name: str | None
+    supplier_sku: str | None
+    pack_label: str | None
+    pack_qty_base: Decimal | None
+    calculated_packs: Decimal
+    packs: Decimal
+    manual_adjustment: bool
+    note: str | None
+    received_packs: Decimal
+    unit_price: Decimal | None = None  # hidden without price access
+    line_cost: Decimal | None = None
+
+
+class OrderDetail(OrderPublic):
+    lines: list[OrderLinePublic] = []
+    requests: list[OrderRequestPublic] = []
+
+
+class LineAdjustIn(SQLModel):
+    packs: Decimal = Field(ge=0, **QTY)
+    note: str = Field(min_length=1, max_length=500)
+
+
+class ReceiveLineIn(SQLModel):
+    line_id: uuid.UUID
+    packs: Decimal = Field(gt=0, **QTY)  # received in this delivery
+
+
+class ReceiveIn(SQLModel):
+    lines: list[ReceiveLineIn] = Field(default=[], max_length=2000)
+    complete: bool = False
+    note: str | None = Field(default=None, max_length=500)
+
+
+class OrderNoteIn(SQLModel):
+    note: str | None = Field(default=None, max_length=1000)

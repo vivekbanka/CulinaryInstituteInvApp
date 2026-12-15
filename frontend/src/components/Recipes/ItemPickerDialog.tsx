@@ -26,6 +26,9 @@ type Props = {
   onPick: (item: InventoryItemPublic) => void
   /** Items already in the grid get a badge (they can still be added twice). */
   inGrid?: Set<string>
+  /** Only items allowed for this course level. */
+  level?: number | null
+  title?: string
 }
 
 /** Search active inventory items by code or name and pick one. */
@@ -34,6 +37,8 @@ export default function ItemPickerDialog({
   onClose,
   onPick,
   inGrid,
+  level,
+  title = "Add ingredient",
 }: Props) {
   const [input, setInput] = useState("")
   const [search, setSearch] = useState("")
@@ -48,10 +53,11 @@ export default function ItemPickerDialog({
   }, [open])
 
   const { data, isFetching } = useQuery({
-    queryKey: ["inventory-items", "picker", search],
+    queryKey: ["inventory-items", "picker", search, level],
     queryFn: () =>
       InventoryItemService.readInventoryItems({
         search: search || undefined,
+        level: level ?? undefined,
         limit: 30,
         sortBy: "name",
       }),
@@ -70,7 +76,7 @@ export default function ItemPickerDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add ingredient</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         <DialogBody>
           <Flex gap={2} align="center" mb={3}>

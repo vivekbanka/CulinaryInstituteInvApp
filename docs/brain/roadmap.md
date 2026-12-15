@@ -80,7 +80,7 @@ Roles and claims: see `roles.md` (Faculty requests · Director consolidates, fin
 - `order_lines` (order_id, item_id, location_id, requested_qty, on_hand_used, packs, supplier_item_id, unit_price_snapshot, manual_adjustment, note) and `order_line_sources` (order_line_id, request_line_id) for traceability
 - Director dashboard per program and week: which courses submitted, which are missing; return a request with a note
 - "Consolidate" (plain functions): sum submitted lines by item and location → subtract stock on hand → packs = ceil(net / pack_size) → priority-1 supplier → price in effect. The supervisor can adjust lines, and each adjustment is recorded.
-- Download: Excel in the familiar spreadsheet layout (sections, Level 1–5 and North/South columns, packs, supplier, price, totals) plus one sheet per supplier. PDF later if needed. Needs `openpyxl` on the backend (library approval per IES policy).
+- Download: Excel in the familiar spreadsheet layout (sections, Level 1–5 and North/South columns, packs, supplier, price, totals) plus one sheet per supplier. PDF later if needed. Uses `openpyxl` on the backend (approved 2026-12-15).
 - Golden test: requests built from October 2023 WEEK 1 with zero stock must match the spreadsheet
 
 **4c. Purchasing approval and receiving (about 0.5 week)**
