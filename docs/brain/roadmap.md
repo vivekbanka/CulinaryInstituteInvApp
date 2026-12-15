@@ -32,18 +32,27 @@ Schema and role changes need an IES change record (SOC 2).
 - `item_level_rules` (item_id, level): the Cuisine "levels allowed" rule
 - Frontend pages: Semesters, Offerings
 
-## Phase 3: Recipes for Bakery/Pastry (about 1.5 weeks)
-- `recipes`, `recipe_ingredients` (qty per student, unit_id), `modules`, `module_recipes`, `offering_schedule` (offering_id, week_no, module_id)
-- Recipe editor, module builder, schedule per offering
-- Import pass 2: 68 recipe sheets → recipes and modules
+## Phase 3: Recipes for all programs (about 1.5 weeks)
+- `recipes` (name, program_id optional, description, owner_id, is_active)
+- `recipe_ingredients` (recipe_id, item_id, qty_per_student, unit_id). Converted to the item's base unit with `units`.
+- Recipe library page: search and filter by program; create, edit and copy a recipe; ingredient grid with item picker. Faculty edit their own recipes; supervisors edit any (`recipes:write_own`, `recipes:write_any`).
+- Recipe detail shows the total for N students (preview of what an order would need)
+- Import: the 68 Pastry recipe sheets → recipes (pass 2 of the import script)
+- Later, optional: recipe sets (the spreadsheet's class modules) to add several recipes at once
 
 ## Phase 4: Faculty requests, consolidation and download (about 3 weeks)
 Roles and claims: Faculty `orders:request_own` · Supervisor `orders:consolidate`, `orders:export` · Purchasing `orders:approve_purchasing`, `prices:write` · Admin everything.
 
 **4a. Faculty order requests (about 1 week)**
 - `order_requests` (offering_id, week_no, status draft→submitted→returned→consolidated, submitted_at, return_note). Unique on (offering, week).
-- `order_request_lines` (request_id, item_id, qty, unit_id, note, source manual|recipe)
-- "My courses" page: faculty pick a week, add items from the catalog (filtered by course level rules), enter quantities, submit. Bakery/Pastry can "Fill from recipes" (recipe × students) and then adjust.
+- `order_request_recipes` (request_id, recipe_id, student_count defaulting to the offering's count)
+- `order_request_lines` (request_id, item_id, qty in base unit, source recipe|manual, request_recipe_id for recipe lines, note)
+- "My courses" page, per offering and week:
+  1. choose recipes from the library and set students for each
+  2. the system calculates lines: Σ qty_per_student × students, converted to base units, merged by item, with a per-recipe breakdown
+  3. add extra items by hand (filtered by course level rules)
+  4. review and submit
+- Calculated lines are recalculated whenever recipes or student counts change; they're not edited directly
 - Faculty see only offerings they're assigned to (`offering_faculty`), enforced in the queries, not just the UI. Prices are hidden or read-only.
 - Once consolidated, requests are locked. A supervisor can reopen one.
 
