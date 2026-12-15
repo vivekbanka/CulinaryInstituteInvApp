@@ -26,6 +26,12 @@ Schema and role changes need an IES change record (SOC 2).
   - `min_order_packs` and `order_increment` (default 1; e.g. 0.5 for meat sold by the lb)
   - `pack_label` shown on orders, e.g. "case 15 dz", "bag 50 lb"
 - Unit conversion service (plain functions, tested): convert between units of one dimension; mass↔volume only through item density; packs = ceil(need ÷ pack_qty_base, to the increment), never below the minimum
+- Admin maintenance (claim `master_data:write`, Admin role):
+  - pages for Units, Pack Types and Unit Aliases (list, search, add, edit, deactivate), plus pack fields on the item's "Suppliers & prices" tab
+  - base units g/ml/piece are system rows: read-only, can't be deactivated
+  - no hard deletes: deactivate only, and the database blocks deactivating a unit or pack type that active items still use (the screen lists where it's used)
+  - changing a unit factor or pack contents recalculates `pack_qty_base` for affected supplier items in the same transaction and shows a preview of the affected items before saving
+  - every change keeps created/updated by/at; `order_lines` copy `pack_qty_base` and `pack_label`, so finalized orders never change
 - Import: parse unit and pack text with the aliases; store the spreadsheet's pack contents in grams as given (keeps the golden test exact); unparseable rows and anomalies go to a review list for Purchasing
 - `supplier_item_prices` (supplier_item_id, unit_price, effective_from, effective_to). Closing the old price and opening the new one happen in one transaction; overlapping dates are blocked; only `prices:write` can add one.
 - `stock_levels` (item_id, location_id, on_hand, unique per item and location) and `stock_transactions` (append-only: item_id, location_id, qty ±, type = opening|receive|consume|adjust|transfer_in|transfer_out|waste, ref_type/ref_id, note). Each transaction updates the balance in the same database transaction; on_hand can't go below 0 unless the type is adjust.
