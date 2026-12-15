@@ -13,10 +13,20 @@ Schema and role changes need an IES change record (SOC 2).
 - Fix the 65 existing TS errors
 
 ## Phase 1: Master data and stock (about 2 weeks)
-- `units` (code, base unit g|ml|piece, factor)
+- `units` (code, name, dimension mass|volume|count, factor to base g|ml|piece): g, kg, oz, lb · ml, l, fl oz, quart, half gallon, gallon · piece, dozen
+- `pack_types` (case, box, bag, bottle, bucket, can, roll, pack, each…): what an order unit is called
+- `unit_aliases` (text → unit or pack type): import cleanup, e.g. lbs→lb, cs/caes→case, ct/ea/pc→piece, btl→bottle, gal/1gal→gallon, 1/2gl→half gallon
+- `inventory_items.density_g_per_ml` (optional, default 1.0) for recipes in grams of items bought by volume
 - `inventory_items` (code, name, item_subcategory_id, base_unit_id, par_level). This replaces the template `item` table later.
 - `suppliers.code` (RD, S, MF, A, H, K, L, WR, B, R)
-- `supplier_items` (supplier_id, item_id, supplier_sku, pack_desc, pack_size in base unit, order_unit, priority 1 or 2)
+- `supplier_items` (supplier_id, item_id, supplier_sku, priority 1 or 2) plus the pack:
+  - `pack_type_id` (case, box, lb, …)
+  - `inner_count` × `inner_qty` + `inner_unit_id` (e.g. 12 × 3 oz; 1 × 50 lb; 15 × 1 dozen)
+  - `pack_qty_base` = computed contents in the item's base unit (stored, used for rounding)
+  - `min_order_packs` and `order_increment` (default 1; e.g. 0.5 for meat sold by the lb)
+  - `pack_label` shown on orders, e.g. "case 15 dz", "bag 50 lb"
+- Unit conversion service (plain functions, tested): convert between units of one dimension; mass↔volume only through item density; packs = ceil(need ÷ pack_qty_base, to the increment), never below the minimum
+- Import: parse unit and pack text with the aliases; store the spreadsheet's pack contents in grams as given (keeps the golden test exact); unparseable rows and anomalies go to a review list for Purchasing
 - `supplier_item_prices` (supplier_item_id, unit_price, effective_from, effective_to). Closing the old price and opening the new one happen in one transaction; overlapping dates are blocked; only `prices:write` can add one.
 - `stock_levels` (item_id, location_id, on_hand, unique per item and location) and `stock_transactions` (append-only: item_id, location_id, qty ±, type = opening|receive|consume|adjust|transfer_in|transfer_out|waste, ref_type/ref_id, note). Each transaction updates the balance in the same database transaction; on_hand can't go below 0 unless the type is adjust.
 - Stock count (stocktake) page per location → adjust transactions; stock page shows on hand vs par level
