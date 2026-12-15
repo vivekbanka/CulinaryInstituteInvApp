@@ -45,6 +45,7 @@ Schema and role changes need an IES change record (SOC 2).
 - `courses`: add `level` (1–5, checked by the database) and `program_id`; update the Course page
 - `course_offerings` (semester_id, course_id, location_id = North/South, student_count, start_week, end_week)
 - `offering_faculty` (offering_id, user_id): which faculty teach an offering (one or several)
+- `program_directors` (program_id, user_id): which Directors run a program; Admin assigns them on the Programs page
 - Roles seeded: Faculty, Director, Admin with the claims in `roles.md`; Directors and Admins assign faculty to offerings
 - `item_level_rules` (item_id, level): the Cuisine "levels allowed" rule
 - Frontend pages: Semesters, Offerings
@@ -70,7 +71,8 @@ Roles and claims: see `roles.md` (Faculty requests · Director consolidates, fin
   3. add extra items by hand (filtered by course level rules)
   4. review and submit
 - Calculated lines are recalculated whenever recipes or student counts change; they're not edited directly
-- Faculty see only offerings they're assigned to (`offering_faculty`), enforced in the queries, not just the UI. Prices are hidden or read-only.
+- Faculty see only offerings they're assigned to (`offering_faculty`); Directors can create and submit requests for any offering in their programs (`program_directors`). Both are enforced in the queries, not just the UI. Prices are hidden or read-only.
+- "My courses" for a Director lists every course in their programs, with who created each request
 - Once consolidated, requests are locked. A Director can reopen one.
 
 **4b. Consolidation and download (about 1–1.5 weeks)**

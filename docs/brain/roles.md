@@ -1,7 +1,7 @@
 # Roles and permissions (agreed 2026-12-14)
 
 Three roles: **Faculty**, **Director**, **Admin**. Roles are rows in `roles`; permissions are `roleclaims` rows ("type:value") checked by `app/api/permissions.py`. Superusers pass every check.
-Faculty see only offerings they're assigned to (`offering_faculty`). The queries enforce this, not just the screens.
+Scope: Faculty see only offerings they're assigned to (`offering_faculty`); Directors see only programs they direct (`program_directors`). The queries enforce this, not just the screens. Admins see everything.
 
 | Permission (claim) | Faculty | Director | Admin |
 |---|:-:|:-:|:-:|
@@ -9,7 +9,8 @@ Faculty see only offerings they're assigned to (`offering_faculty`). The queries
 | `recipes:write_own` (create and edit own recipes) | ✓ | ✓ | ✓ |
 | `recipes:write_any` (edit anyone's recipe) | | ✓ | ✓ |
 | `orders:request_own` (create and submit requests for own courses) | ✓ | | ✓ |
-| `orders:view_program` (all requests and orders in a program) | | ✓ | ✓ |
+| `orders:request_program` (create and submit requests for any course in their programs) | | ✓ | ✓ |
+| `orders:view_program` (all requests and orders in their programs) | | ✓ | ✓ |
 | `orders:consolidate` (return or reopen requests, consolidate, adjust, finalize) | | ✓ | ✓ |
 | `orders:export` (download the order form) | | ✓ | ✓ |
 | `orders:approve_purchasing` (approve, mark ordered) | | | ✓ |
@@ -25,4 +26,4 @@ Notes:
 - Director is the supervisor role from the roadmap. Purchasing approval, receiving and prices go to Admin.
 - A user can hold several roles (e.g. a Director who also teaches gets Faculty too).
 - Seeded by a data migration (roles plus claims), so every environment matches. Admins can still change role claims on the Role Claims page.
-- To confirm: one Director per program, or Directors across all programs (until then, Directors see all programs).
+- Directors are assigned per program (`program_directors`; a program can have several Directors and a Director several programs). Requests a Director creates for a course record the Director as creator, so it's clear who entered them.
