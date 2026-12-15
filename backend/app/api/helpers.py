@@ -19,6 +19,10 @@ CONSTRAINT_MESSAGES = {
     "uq_supplier_items_one_primary": "The item already has a priority-1 supplier",
     "uq_suppliers_code": "A supplier with this code already exists",
     "uq_prices_one_current": "The supplier item already has a current price",
+    "uq_programs_code": "A program with this code already exists",
+    "uq_offerings_semester_course_location": "This course is already offered at that location in the semester",
+    "ck_offerings_weeks": "End week must be on or after start week",
+    "ck_courses_level": "Level must be between 1 and 5",
 }
 
 

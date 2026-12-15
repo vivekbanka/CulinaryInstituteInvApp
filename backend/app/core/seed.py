@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from sqlmodel import Session, select
 
-from app.models import PackType, RoleClaims, Roles, Unit, UnitAlias, User
+from app.models import PackType, Program, RoleClaims, Roles, Unit, UnitAlias, User
 
 # code, name, dimension, factor to base (g | ml | piece), is_system
 UNITS = [
@@ -114,9 +114,16 @@ ROLE_CLAIMS = {
         "prices:write",
         "master_data:write",
         "academic:write",
+        "academic:all",
         "users:manage",
     ],
 }
+
+# Seeded only while the programs table is empty; Admins manage them afterwards.
+PROGRAMS = [
+    ("CUL", "Culinary"),
+    ("PAS", "Bakery/Pastry"),
+]
 
 
 def seed_reference_data(session: Session) -> None:
@@ -140,6 +147,10 @@ def seed_reference_data(session: Session) -> None:
             packs[code] = PackType(code=code, name=name)
             session.add(packs[code])
     session.flush()
+
+    if session.exec(select(Program)).first() is None:
+        for code, name in PROGRAMS:
+            session.add(Program(code=code, name=name))
 
     existing = {a.alias for a in session.exec(select(UnitAlias)).all()}
     for alias, (kind, code) in ALIASES.items():

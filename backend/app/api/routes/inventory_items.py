@@ -8,13 +8,14 @@ from sqlmodel import col, select
 from app.api.deps import CurrentUser, SessionDep
 from app.api.helpers import commit_or_409, get_or_404
 from app.api.listing import apply_search, apply_sorting, paginate
-from app.api.permissions import has_permission
+from app.api.permissions import has_any_permission, has_permission
 from app.models import (
     InventoryItem,
     InventoryItemCreate,
     InventoryItemPublic,
     InventoryItemsPublic,
     InventoryItemUpdate,
+    ItemLevelsUpdate,
     ItemSubCategory,
     Message,
     PackType,
@@ -30,6 +31,7 @@ from app.models import (
     Suppliers,
     Unit,
 )
+from app.services.academic import item_levels, set_item_levels
 from app.services.packs import compute_pack_qty, recompute_for_item
 from app.services.prices import PriceError, add_price, price_on
 from app.services.units import describe_pack
@@ -37,12 +39,17 @@ from app.services.units import describe_pack
 router = APIRouter(tags=["InventoryItem"])
 WRITE = [Depends(has_permission("master_data:write"))]
 PRICES = [Depends(has_permission("prices:write"))]
+LEVELS = [Depends(has_any_permission(["master_data:write", "academic:write"]))]
 
 
 def _item_public(session: SessionDep, item: InventoryItem) -> InventoryItemPublic:
     unit = session.get(Unit, item.base_unit_id)
     return InventoryItemPublic.model_validate(
-        item, update={"base_unit_code": unit.code if unit else None}
+        item,
+        update={
+            "base_unit_code": unit.code if unit else None,
+            "levels": item_levels(session, [item.id])[item.id],
+        },
     )
 
 
@@ -81,9 +88,14 @@ def read_inventory_items(
     query = apply_sorting(query, InventoryItem, sortBy, sortOrder)
     items, count = paginate(query, skip, limit)
     units = {u.id: u.code for u in session.exec(select(Unit))}
+    levels = item_levels(session, [i.id for i in items])
     data = [
         InventoryItemPublic.model_validate(
-            i, update={"base_unit_code": units.get(i.base_unit_id)}
+            i,
+            update={
+                "base_unit_code": units.get(i.base_unit_id),
+                "levels": levels[i.id],
+            },
         )
         for i in items
     ]
@@ -171,6 +183,25 @@ def activate_inventory_item(
     session.add(item)
     commit_or_409(session)
     return Message(message="Item activated")
+
+
+@router.put(
+    "/inventory-items/{id}/levels",
+    response_model=InventoryItemPublic,
+    dependencies=LEVELS,
+)
+def update_item_levels(
+    session: SessionDep,
+    current_user: CurrentUser,
+    id: uuid.UUID,
+    body: ItemLevelsUpdate,
+) -> Any:
+    """Set the course levels allowed to order this item (Cuisine "levels allowed").
+    An empty list means every level."""
+    item = get_or_404(session, InventoryItem, id, "Item")
+    set_item_levels(session, item.id, body.levels, current_user.id)
+    commit_or_409(session)
+    return _item_public(session, item)
 
 
 # --- Supplier items (packs) ------------------------------------------------------

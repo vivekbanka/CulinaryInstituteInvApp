@@ -1,4 +1,4 @@
-# Status (as of 2026-12-14, branch feature/phase1-master-data)
+# Status (as of 2026-12-15, branch feature/phase2-academic)
 
 ## Modules
 | Module | Table | API prefix | FE page | Notes |
@@ -11,8 +11,11 @@
 | Role Claims | roleclaims | /role-claims | /rolesclaims | |
 | User Roles | userrole | /userroles | /userrole | |
 | Locations | locations | /locations | /location | |
-| Semesters | semesters | /semesters | **none** | API and TS client only |
-| Courses | courses | /courses | /courses | FK semester_id; also GET /courses/semester/{id} |
+| Semesters | semesters | /semesters | /semesters | no overlaps; writes need `academic:write`; can't deactivate with active offerings |
+| Courses | courses | /courses | /courses | `level` 1–5 (DB check), `program_id`; Directors write only in programs they direct |
+| Programs | programs, program_directors | /programs | /programs | seeded CUL, PAS when empty; writes and Director assignment need `academic:all` (Admin) |
+| Offerings | course_offerings, offering_faculty | /offerings | /offerings | semester × course × location (unique while active), students, weeks; list scoped (Admin all, Director own programs, Faculty assigned) |
+| Item level rules | item_level_rules | PUT /inventory-items/{id}/levels | "Levels" on /inventory | no active rows = all levels; `services/academic.item_allowed_for_level` |
 | Suppliers | suppliers | /suppliers | /suppliers | `code` (RD, S…); writes need `master_data:write` |
 | Units | units | /units | /units | seeded; g/ml/piece are system units (locked); factor edit previews and recomputes packs |
 | Pack types | pack_types | /pack-types | /pack-types | seeded (case, bag, box…) |
@@ -24,12 +27,12 @@
 
 ## Gaps / next likely work
 - Phase 1 leftovers: spreadsheet import script (needs `openpyxl`: IT approval pending), Playwright tests for the new pages
-- Frontend page for Semesters
-- Phase 2: programs, course level and program, offerings, faculty and director assignment (see roadmap.md)
+- Phase 3: recipes (see roadmap.md)
+- Existing courses have no program or level yet: set them on the Courses page (Directors can't edit a course without a program; Admin can)
 
 ## Known issues
 - Tests can't build the password-recovery email: `app/email-templates/build/` isn't in the repo (compile the .mjml sources). `test_recovery_password` fails until then.
-- Claim checks (`api/permissions.py`) are enforced on Phase 1 routes and suppliers. Older routes (category, location, courses, roles…) still check only `is_superuser`.
+- Claim checks (`api/permissions.py`) are enforced on Phase 1 and 2 routes, suppliers, semesters and courses. Older routes (category, location, roles…) still check only `is_superuser`.
 - Roles Faculty, Director and Admin and their claims are seeded by `core/seed.py` (run by `init_db`), not by a migration.
 - Local `CIL` migrated to Phase 1 and seeded on 2026-12-14 (backup taken first). Other environments: `alembic upgrade head`, then `python app/initial_data.py`.
 - Biome and ruff report many errors in older files; Phase 1 files are clean.
@@ -52,3 +55,10 @@
 - Shared frontend list page: `components/Resource/ResourcePage.tsx` (search, sort, paging, inactive toggle, add/edit dialog, deactivate). Use it for new admin lists.
 - `GET /users/me/permissions` + `hooks/usePermissions.ts` show and hide UI by claim (superuser gets `*`)
 - Tests: unit conversion, master data, stock (113 pass)
+
+## Phase 2 (feature/phase2-academic)
+- Migration 81218fdb2921: programs, program_directors, course_offerings, offering_faculty, item_level_rules; courses.level and courses.program_id
+- New claim `academic:all` (Admin): see and manage every program; without it, scope comes from `program_directors` / `offering_faculty` (`services/academic.py`: `scope_offerings`, `can_manage_program`). Seeded by `core/seed.py` on startup, so existing environments get it after `python app/initial_data.py`.
+- Assignment links are soft-deleted (is_active false) and reactivated on re-assign. Only users holding the Director / Faculty role can be assigned.
+- Frontend: Programs, Semesters, Courses (rewritten on ResourcePage; old `components/Courses` removed), Offerings, item Levels dialog. `ResourcePage` gained `filters` and `lockedLabel` props.
+- Tests: `test_academic.py` (122 pass, excluding the known recovery-email failures)

@@ -26,9 +26,12 @@ import { Route as LayoutStockHistoryImport } from './routes/_layout/stock-histor
 import { Route as LayoutStockCountImport } from './routes/_layout/stock-count'
 import { Route as LayoutStockImport } from './routes/_layout/stock'
 import { Route as LayoutSettingsImport } from './routes/_layout/settings'
+import { Route as LayoutSemestersImport } from './routes/_layout/semesters'
 import { Route as LayoutRolesclaimsImport } from './routes/_layout/rolesclaims'
 import { Route as LayoutRolesImport } from './routes/_layout/roles'
+import { Route as LayoutProgramsImport } from './routes/_layout/programs'
 import { Route as LayoutPackTypesImport } from './routes/_layout/pack-types'
+import { Route as LayoutOfferingsImport } from './routes/_layout/offerings'
 import { Route as LayoutLocationImport } from './routes/_layout/location'
 import { Route as LayoutItemsImport } from './routes/_layout/items'
 import { Route as LayoutInventoryImport } from './routes/_layout/inventory'
@@ -113,6 +116,11 @@ const LayoutSettingsRoute = LayoutSettingsImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 
+const LayoutSemestersRoute = LayoutSemestersImport.update({
+  path: '/semesters',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
 const LayoutRolesclaimsRoute = LayoutRolesclaimsImport.update({
   path: '/rolesclaims',
   getParentRoute: () => LayoutRoute,
@@ -123,8 +131,18 @@ const LayoutRolesRoute = LayoutRolesImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 
+const LayoutProgramsRoute = LayoutProgramsImport.update({
+  path: '/programs',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
 const LayoutPackTypesRoute = LayoutPackTypesImport.update({
   path: '/pack-types',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
+const LayoutOfferingsRoute = LayoutOfferingsImport.update({
+  path: '/offerings',
   getParentRoute: () => LayoutRoute,
 } as any)
 
@@ -206,8 +224,16 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutLocationImport
       parentRoute: typeof LayoutImport
     }
+    '/_layout/offerings': {
+      preLoaderRoute: typeof LayoutOfferingsImport
+      parentRoute: typeof LayoutImport
+    }
     '/_layout/pack-types': {
       preLoaderRoute: typeof LayoutPackTypesImport
+      parentRoute: typeof LayoutImport
+    }
+    '/_layout/programs': {
+      preLoaderRoute: typeof LayoutProgramsImport
       parentRoute: typeof LayoutImport
     }
     '/_layout/roles': {
@@ -216,6 +242,10 @@ declare module '@tanstack/react-router' {
     }
     '/_layout/rolesclaims': {
       preLoaderRoute: typeof LayoutRolesclaimsImport
+      parentRoute: typeof LayoutImport
+    }
+    '/_layout/semesters': {
+      preLoaderRoute: typeof LayoutSemestersImport
       parentRoute: typeof LayoutImport
     }
     '/_layout/settings': {
@@ -271,9 +301,12 @@ export const routeTree = rootRoute.addChildren([
     LayoutInventoryRoute,
     LayoutItemsRoute,
     LayoutLocationRoute,
+    LayoutOfferingsRoute,
     LayoutPackTypesRoute,
+    LayoutProgramsRoute,
     LayoutRolesRoute,
     LayoutRolesclaimsRoute,
+    LayoutSemestersRoute,
     LayoutSettingsRoute,
     LayoutStockRoute,
     LayoutStockCountRoute,

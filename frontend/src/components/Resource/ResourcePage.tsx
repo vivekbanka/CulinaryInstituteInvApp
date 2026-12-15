@@ -16,7 +16,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import { type ReactNode, useMemo, useState } from "react"
+import { type ReactNode, useEffect, useMemo, useState } from "react"
 import { FaPlus } from "react-icons/fa"
 import { FiSearch } from "react-icons/fi"
 
@@ -73,6 +73,8 @@ type Props<T> = {
   ) => Promise<unknown>
   /** Return a reason to block editing a row (e.g. system unit). */
   locked?: (row: T) => string | null
+  /** Badge shown on locked rows (default "System"). */
+  lockedLabel?: string
   deactivate?: (row: T) => Promise<unknown>
   activate?: (row: T) => Promise<unknown>
   rowActions?: (row: T) => ReactNode
@@ -80,6 +82,8 @@ type Props<T> = {
   footerNote?: (values: FormValues) => string | null
   defaultSort?: string
   pageSize?: number
+  /** Extra filters (e.g. a semester picker in the toolbar); part of the query key. */
+  filters?: Record<string, unknown>
 }
 
 export default function ResourcePage<T>(p: Props<T>) {
@@ -98,6 +102,10 @@ export default function ResourcePage<T>(p: Props<T>) {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
 
+  const filterKey = JSON.stringify(p.filters ?? {})
+  // biome-ignore lint/correctness/useExhaustiveDependencies: go back to page 1 when a filter changes
+  useEffect(() => setPage(1), [filterKey])
+
   const params: ListParams = {
     skip: (page - 1) * pageSize,
     limit: pageSize,
@@ -107,7 +115,7 @@ export default function ResourcePage<T>(p: Props<T>) {
     sortOrder,
   }
   const { data, isLoading, isPlaceholderData } = useQuery({
-    queryKey: [p.queryKey, params],
+    queryKey: [p.queryKey, params, p.filters],
     queryFn: () => p.fetchPage(params),
     placeholderData: keepPreviousData,
   })
@@ -271,7 +279,7 @@ export default function ResourcePage<T>(p: Props<T>) {
                       {p.rowActions?.(row)}
                       {lockReason ? (
                         <Badge colorPalette="gold" title={lockReason}>
-                          System
+                          {p.lockedLabel ?? "System"}
                         </Badge>
                       ) : (
                         p.canWrite && (

@@ -9,6 +9,9 @@ import {
   ItemSubCategoryService,
   UnitService,
 } from "@/client"
+import ItemLevelsDialog, {
+  levelsLabel,
+} from "@/components/Inventory/ItemLevelsDialog"
 import SupplierItemsDialog from "@/components/Inventory/SupplierItemsDialog"
 import ResourcePage from "@/components/Resource/ResourcePage"
 import { trimDecimal } from "@/components/Resource/format"
@@ -21,6 +24,7 @@ export const Route = createFileRoute("/_layout/inventory")({
 function Inventory() {
   const { can } = usePermissions()
   const [open, setOpen] = useState<InventoryItemPublic | null>(null)
+  const [levelsFor, setLevelsFor] = useState<InventoryItemPublic | null>(null)
   const { data: units } = useQuery({
     queryKey: ["units", "all"],
     queryFn: () => UnitService.readUnits({ limit: 500 }),
@@ -46,9 +50,14 @@ function Inventory() {
         isActive={(r) => r.is_active}
         canWrite={can("master_data:write")}
         rowActions={(r) => (
-          <Button size="xs" variant="outline" onClick={() => setOpen(r)}>
-            Suppliers & prices
-          </Button>
+          <>
+            <Button size="xs" variant="outline" onClick={() => setLevelsFor(r)}>
+              Levels
+            </Button>
+            <Button size="xs" variant="outline" onClick={() => setOpen(r)}>
+              Suppliers & prices
+            </Button>
+          </>
         )}
         columns={[
           {
@@ -62,6 +71,7 @@ function Inventory() {
             render: (r) => subName.get(r.item_subcategory_id ?? "") ?? "–",
           },
           { header: "Base unit", render: (r) => r.base_unit_code },
+          { header: "Levels", render: (r) => levelsLabel(r.levels) },
           {
             header: "Density",
             render: (r) =>
@@ -137,6 +147,11 @@ function Inventory() {
         }
       />
       <SupplierItemsDialog item={open} onClose={() => setOpen(null)} />
+      <ItemLevelsDialog
+        item={levelsFor}
+        canWrite={can("master_data:write") || can("academic:write")}
+        onClose={() => setLevelsFor(null)}
+      />
     </>
   )
 }

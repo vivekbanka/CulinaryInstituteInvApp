@@ -1,145 +1,129 @@
-import {
-  Container,
-  EmptyState,
-  Flex,
-  Heading,
-  Table,
-  VStack,
-} from "@chakra-ui/react"
-import { useQuery } from "@tanstack/react-query"
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { FiSearch } from "react-icons/fi"
-import { z } from "zod"
+import { NativeSelect, Text } from "@chakra-ui/react"
+import { createFileRoute } from "@tanstack/react-router"
+import { useState } from "react"
 
-import { CourseService } from "@/client"
-import PendingItems from "@/components/Pending/PendingItems"
-import {
-  PaginationItems,
-  PaginationNextTrigger,
-  PaginationPrevTrigger,
-  PaginationRoot,
-} from "@/components/ui/pagination.tsx"
-
-import AddCourse from "@/components/Courses/AddCourses"
-import {CategoryActionsMenu} from "@/components/Courses/CoursesActionMenu"
-
-const itemsSearchSchema = z.object({
-  page: z.number().catch(1),
-})
-
-const PER_PAGE = 5
-
-function getItemsQueryOptions({ page }: { page: number }) {
-  return {
-    queryFn: () =>
-      CourseService.readCourses({ skip: (page - 1) * PER_PAGE, limit: PER_PAGE }),
-    queryKey: ["courses", { page }],
-  }
-}
+import { CourseService, type CoursesPublic } from "@/client"
+import { LEVEL_OPTIONS } from "@/components/Academic/levels"
+import usePrograms from "@/components/Academic/usePrograms"
+import ResourcePage from "@/components/Resource/ResourcePage"
+import usePermissions from "@/hooks/usePermissions"
 
 export const Route = createFileRoute("/_layout/courses")({
-  component: Items,
-  validateSearch: (search) => itemsSearchSchema.parse(search),
+  component: Courses,
 })
 
-function CoursesTable() {
-  const navigate = useNavigate({ from: Route.fullPath })
-  const { page } = Route.useSearch()
-
-  const { data, isLoading, isPlaceholderData } = useQuery({
-    ...getItemsQueryOptions({ page }),
-    placeholderData: (prevData) => prevData,
-  })
-
-  const setPage = (page: number) =>
-    navigate({
-      search: (prev: { [key: string]: string }) => ({ ...prev, page }),
-    })
-
-  const courses = data?.data.slice(0, PER_PAGE) ?? []
-  const count = data?.count ?? 0
-
-  if (isLoading) {
-    return <PendingItems />
-  }
-
-  if (courses.length === 0) {
-    return (
-      <EmptyState.Root>
-        <EmptyState.Content>
-          <EmptyState.Indicator>
-            <FiSearch />
-          </EmptyState.Indicator>
-          <VStack textAlign="center">
-            <EmptyState.Title>You don't have any courses yet</EmptyState.Title>
-            <EmptyState.Description>
-              Add a new courses to get started
-            </EmptyState.Description>
-          </VStack>
-        </EmptyState.Content>
-      </EmptyState.Root>
-    )
-  }
+function Courses() {
+  const { can } = usePermissions()
+  const { programs, manageable, programName } = usePrograms()
+  const [programId, setProgramId] = useState("")
+  const manageableIds = new Set(manageable.map((p) => p.id))
+  const canWrite = can("academic:write") && manageable.length > 0
 
   return (
-    <>
-      <Table.Root size={{ base: "sm", md: "md" }}>
-        <Table.Header>
-          <Table.Row>
-            <Table.ColumnHeader w="30%">ID</Table.ColumnHeader>
-            <Table.ColumnHeader w="30%">Course Name</Table.ColumnHeader>
-            <Table.ColumnHeader w="30%">Course Description</Table.ColumnHeader>
-            <Table.ColumnHeader w="30%">Course IsActive</Table.ColumnHeader>
-            <Table.ColumnHeader w="10%">Actions</Table.ColumnHeader>
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
-          {courses?.map((Course) => (
-            <Table.Row key={Course.course_id} opacity={isPlaceholderData ? 0.5 : 1}>
-              <Table.Cell truncate maxW="30%">
-                {Course.course_id}
-              </Table.Cell>
-              <Table.Cell truncate maxW="30%">
-                {Course.course_name}
-              </Table.Cell>
-              <Table.Cell truncate maxW="30%">
-                {Course.course_description}
-              </Table.Cell>
-               <Table.Cell truncate maxW="30%">
-                {Course.is_active? "Active":"InActive"}
-              </Table.Cell>
-              <Table.Cell width="10%">
-                 <CategoryActionsMenu item={Course} />
-              </Table.Cell>
-            </Table.Row>
-          ))}
-        </Table.Body>
-      </Table.Root>
-      <Flex justifyContent="flex-end" mt={4}>
-        <PaginationRoot
-          count={count}
-          pageSize={PER_PAGE}
-          onPageChange={({ page }) => setPage(page)}
-        >
-          <Flex>
-            <PaginationPrevTrigger />
-            <PaginationItems />
-            <PaginationNextTrigger />
-          </Flex>
-        </PaginationRoot>
-      </Flex>
-    </>
-  )
-}
-
-function Items() {
-  return (
-    <Container maxW="full">
-      <Heading size="lg" pt={12}>
-        Courses
-      </Heading>
-      <AddCourse />
-      <CoursesTable></CoursesTable>
-    </Container>
+    <ResourcePage<CoursesPublic>
+      title="Courses"
+      description="Each course has a level (1–5) and belongs to one program. Item level rules use the course level."
+      queryKey="courses"
+      noun="Course"
+      defaultSort="course_name"
+      filters={{ programId }}
+      fetchPage={(p) =>
+        CourseService.readCourses({ ...p, programId: programId || undefined })
+      }
+      rowId={(r) => r.course_id}
+      isActive={(r) => r.is_active !== false}
+      canWrite={canWrite}
+      lockedLabel="Read only"
+      locked={(r) =>
+        can("academic:all") || (r.program_id && manageableIds.has(r.program_id))
+          ? null
+          : "Only Directors of this course's program can change it"
+      }
+      toolbar={
+        <NativeSelect.Root maxW="220px">
+          <NativeSelect.Field
+            value={programId}
+            onChange={(e) => setProgramId(e.target.value)}
+            aria-label="Filter by program"
+            bg="bg.panel"
+          >
+            <option value="">All programs</option>
+            {programs.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </NativeSelect.Field>
+          <NativeSelect.Indicator />
+        </NativeSelect.Root>
+      }
+      columns={[
+        {
+          header: "Name",
+          render: (r) => <Text fontWeight="medium">{r.course_name}</Text>,
+          sortKey: "course_name",
+        },
+        {
+          header: "Program",
+          render: (r) =>
+            programName(r.program_id) ?? <Text color="fg.muted">–</Text>,
+          sortKey: "program_id",
+        },
+        {
+          header: "Level",
+          render: (r) => (r.level ? `Level ${r.level}` : "–"),
+          sortKey: "level",
+        },
+        {
+          header: "Description",
+          render: (r) => (
+            <Text color="fg.muted" lineClamp={1}>
+              {r.course_description}
+            </Text>
+          ),
+        },
+      ]}
+      fields={[
+        { name: "course_name", label: "Name", required: true },
+        {
+          name: "program_id",
+          label: "Program",
+          type: "select",
+          required: true,
+          options: manageable.map((p) => ({ value: p.id, label: p.name })),
+        },
+        {
+          name: "level",
+          label: "Level",
+          type: "select",
+          required: true,
+          options: LEVEL_OPTIONS,
+        },
+        { name: "course_description", label: "Description", type: "textarea" },
+      ]}
+      defaults={{
+        course_name: "",
+        program_id: programId,
+        level: "",
+        course_description: "",
+      }}
+      toValues={(r) => ({
+        course_name: r.course_name,
+        program_id: r.program_id ?? "",
+        level: r.level ? String(r.level) : "",
+        course_description: r.course_description ?? "",
+      })}
+      create={(body) =>
+        CourseService.createCourse({ requestBody: body as never })
+      }
+      update={(r, body) =>
+        CourseService.updateCourse({
+          id: r.course_id,
+          requestBody: body as never,
+        })
+      }
+      deactivate={(r) => CourseService.deactivateCourse({ id: r.course_id })}
+      activate={(r) => CourseService.activateCourse({ id: r.course_id })}
+    />
   )
 }
