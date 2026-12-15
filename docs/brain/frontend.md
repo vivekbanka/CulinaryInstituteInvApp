@@ -7,3 +7,4 @@
 - Per-module components in `src/components/<Module>/`: `AddX.tsx`, `EditX.tsx`, `DeleteX.tsx`, `XActionMenu.tsx` (dialogs with react-hook-form, `useMutation` then `invalidateQueries`, `useCustomToast`)
 - Auth: `src/hooks/useAuth.ts`, token in localStorage
 - E2E: Playwright in `frontend/tests` (template auth flows only)
+- Theme: brand tokens in `src/theme.tsx`; see `theme.md` for which token to use
