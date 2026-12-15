@@ -15,6 +15,7 @@ from app.models import (
     InventoryItemPublic,
     InventoryItemsPublic,
     InventoryItemUpdate,
+    ItemLevelRule,
     ItemLevelsUpdate,
     ItemSubCategory,
     Message,
@@ -76,6 +77,7 @@ def read_inventory_items(
     search: str | None = None,
     item_subcategory_id: uuid.UUID | None = None,
     include_inactive: bool = False,
+    level: int | None = None,
     sortBy: str | None = "name",
     sortOrder: str = "asc",
 ) -> Any:
@@ -84,6 +86,17 @@ def read_inventory_items(
         query = query.filter(col(InventoryItem.is_active).is_(True))
     if item_subcategory_id:
         query = query.filter(InventoryItem.item_subcategory_id == item_subcategory_id)
+    if level is not None:
+        # Allowed at this course level: no active rules (every level) or a rule for it.
+        ruled = select(ItemLevelRule.item_id).where(
+            col(ItemLevelRule.is_active).is_(True)
+        )
+        allowed = select(ItemLevelRule.item_id).where(
+            col(ItemLevelRule.is_active).is_(True), ItemLevelRule.level == level
+        )
+        query = query.filter(
+            col(InventoryItem.id).not_in(ruled) | col(InventoryItem.id).in_(allowed)
+        )
     query = apply_search(query, search, InventoryItem.code, InventoryItem.name)
     query = apply_sorting(query, InventoryItem, sortBy, sortOrder)
     items, count = paginate(query, skip, limit)

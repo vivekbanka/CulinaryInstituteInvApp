@@ -1,4 +1,4 @@
-# Status (as of 2026-12-15, branch feature/phase3-recipes)
+# Status (as of 2026-12-15, branch feature/phase4-orders)
 
 ## Modules
 | Module | Table | API prefix | FE page | Notes |
@@ -25,11 +25,14 @@
 | Prices | supplier_item_prices | /supplier-items/{id}/prices | dialog on /inventory | history kept; one open price; `prices:write` |
 | Stock | stock_levels, stock_transactions, stock_counts | /stock | /stock, /stock-history, /stock-count | ledger is append-only (DB trigger); never below zero |
 | Recipes | recipes, recipe_ingredients | /recipes | /recipes, /recipes/$recipeId | `recipes:read`; owner edits with `write_own`, `write_any` edits all; ingredient grid saved as a whole; totals for N students |
+| Order requests | order_requests, order_request_recipes, order_request_lines | /order-requests | /my-courses, /requests/$requestId | one per offering and week (unique while active); recipe lines recalculated, manual lines checked against level rules; no prices |
+| Orders | orders, order_lines, order_line_sources, order_line_adjustments | /orders | /order-board, /orders, /orders/$orderId | one per program, semester, week (unless cancelled); consolidate, adjust, finalize, .xlsx download, approve, mark ordered, receive |
 
 ## Gaps / next likely work
-- Phase 1 leftovers: spreadsheet import script (needs `openpyxl`: IT approval pending), Playwright tests for the new pages
-- Phase 3 leftovers: import of the 68 Pastry recipe sheets (pass 2 of the import script, same `openpyxl` blocker); optional recipe sets
-- Phase 4: faculty order requests (see roadmap.md). Reuse `services/recipes.recipe_totals` for the calculated lines.
+- Phase 1 leftovers: spreadsheet import script (`openpyxl` is now approved and installed), Playwright tests for the new pages
+- Phase 3 leftovers: import of the 68 Pastry recipe sheets (pass 2 of the import script); optional recipe sets
+- Phase 4 leftovers: golden test against the October 2023 WEEK 1 sheet (needs the workbook, kept outside the repo); PDF download if wanted
+- Phase 5: purchase orders per supplier, automatic consume transactions, North↔South transfers, dashboards (see roadmap.md)
 - Existing courses have no program or level yet: set them on the Courses page (Directors can't edit a course without a program; Admin can)
 
 ## Known issues
@@ -74,3 +77,16 @@
 - Frontend: Recipes library (ResourcePage), recipe detail with ingredient grid, item picker and totals; shared `components/Resource/FilterSelect.tsx`
 - Tests: `test_recipes.py` (132 pass, excluding the known recovery-email failure)
 - Local `CIL` not migrated yet: run `alembic upgrade head` (back up first) before using the Recipes pages
+
+## Phase 4 (feature/phase4-orders)
+- `openpyxl` added to the backend (IT approved, 2026-12-15); `types-openpyxl` in dev
+- Migration 3f57762b68f6: order_requests, order_request_recipes, order_request_lines, orders, order_lines, order_line_sources, order_line_adjustments (append-only trigger, like the stock ledger)
+- `services/orders.py`: `Scope` (claims + directed programs, computed once per request), `request_access` ('edit' / 'view' / None), `recalculate`, `submit`, `consolidate`, `reopen_request`, `transition`, `cancel`, `adjust_line`, `receive`. `services/order_export.py`: the .xlsx.
+- Request flow: draft → submitted → returned → submitted → consolidated. Submitting recalculates from the current recipes. A Director can return a consolidated request while the order is a draft; the order is rebuilt without it.
+- Consolidate: Σ submitted lines by item and location − stock on hand → packs of the priority-1 supplier → price in effect today (copied to the line). Re-consolidating a draft keeps packs a Director adjusted. Lines with no supplier get 0 packs and show "No supplier".
+- Order flow: draft → finalized (Director) → purchasing_approved → ordered (Admin) → received (`stock:receive`; posts `receive` stock transactions = packs × pack contents). Cancel returns the requests to submitted; after approval only Admin can cancel.
+- Stock on hand is subtracted per order, not reserved: two weeks consolidated before a delivery both count the same stock.
+- `GET /inventory-items/?level=N`: items allowed at that course level (used by the request's item picker)
+- Frontend: My Courses (week chips per offering), request page, Order Board, Orders list, order page (adjust, workflow buttons, record delivery, download). Sidebar group "Ordering".
+- Tests: `test_orders.py` (141 pass, excluding the known recovery-email failure)
+- Local `CIL` not migrated yet: back up, then `uv run alembic upgrade head`
