@@ -5,6 +5,8 @@ import ReactDOM from "react-dom/client"
 import { routeTree } from "./routeTree.gen"
 
 import { ApiError, OpenAPI } from "./client"
+import "@fontsource-variable/playfair-display"
+import "@fontsource-variable/plus-jakarta-sans"
 import { CustomProvider } from "./components/ui/provider"
 
 OpenAPI.BASE = import.meta.env.VITE_API_URL
