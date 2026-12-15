@@ -574,6 +574,7 @@ class Courses(CoursesBase, table=True):
 
 class SuppliersBase(SQLModel):
     supplier_name: str = Field(min_length=1, max_length=255)
+    code: str | None = Field(default=None, max_length=10, unique=True)
     contact_person: str | None = Field(default=None, max_length=255)
     phone_number: str | None = Field(default=None, max_length=20)
     email: str | None = Field(default=None, max_length=255)
@@ -587,6 +588,7 @@ class SuppliersCreate(SuppliersBase):
 class SuppliersUpdate(SQLModel):
     """Model to update suppliers information"""
     supplier_name: str | None = Field(min_length=1, max_length=255, default=None)
+    code: str | None = Field(default=None, max_length=10)
     contact_person: str | None = Field(default=None, max_length=255)
     phone_number: str | None = Field(default=None, max_length=20)
     email: str | None = Field(default=None, max_length=255)
@@ -660,3 +662,473 @@ class TokenPayload(SQLModel):
 class NewPassword(SQLModel):
     token: str
     new_password: str = Field(min_length=8, max_length=40)
+
+
+# ---------------------------------------------------------------------------
+# Phase 1: units, packs, inventory items, supplier items, prices, stock
+# Conventions: `id` UUID PK, `is_active`, created/updated at/by (by = NULL for
+# system-seeded rows). Quantities are Decimal in the item's base unit (g, ml, piece).
+# ---------------------------------------------------------------------------
+import enum
+from datetime import date
+from decimal import Decimal
+
+import sqlalchemy as sa
+from pydantic import field_validator
+
+QTY = {"max_digits": 18, "decimal_places": 6}
+MONEY = {"max_digits": 12, "decimal_places": 4}
+
+
+def _now() -> datetime:
+    return datetime.now()
+
+
+class AuditFields(SQLModel):
+    is_active: bool = Field(default=True)
+    created_at: datetime = Field(default_factory=_now, nullable=False)
+    updated_at: datetime | None = Field(default=None)
+    created_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+    updated_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+
+
+class AuditPublic(SQLModel):
+    id: uuid.UUID
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime | None = None
+
+
+def _lower_strip(value: Any) -> Any:
+    return value.strip().lower() if isinstance(value, str) else value
+
+
+class Dimension(str, enum.Enum):
+    mass = "mass"
+    volume = "volume"
+    count = "count"
+
+
+# --- Units -----------------------------------------------------------------
+class UnitBase(SQLModel):
+    code: str = Field(min_length=1, max_length=20)
+    name: str = Field(min_length=1, max_length=100)
+    dimension: Dimension = Field(sa_type=sa.String(10))
+    factor_to_base: Decimal = Field(gt=0, **QTY)
+
+    _norm_code = field_validator("code", mode="before")(_lower_strip)
+
+
+class UnitCreate(UnitBase):
+    pass
+
+
+class UnitUpdate(SQLModel):
+    code: str | None = Field(default=None, min_length=1, max_length=20)
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    factor_to_base: Decimal | None = Field(default=None, gt=0, **QTY)
+
+    _norm_code = field_validator("code", mode="before")(_lower_strip)
+
+
+class Unit(UnitBase, AuditFields, table=True):
+    __tablename__ = "units"
+    __table_args__ = (
+        sa.UniqueConstraint("code", name="uq_units_code"),
+        sa.CheckConstraint("factor_to_base > 0", name="ck_units_factor_positive"),
+        sa.CheckConstraint("dimension in ('mass','volume','count')", name="ck_units_dimension"),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    is_system: bool = Field(default=False)
+
+
+class UnitPublic(UnitBase, AuditPublic):
+    is_system: bool
+
+
+class UnitsPublic(SQLModel):
+    data: list[UnitPublic]
+    count: int
+
+
+# --- Pack types --------------------------------------------------------------
+class PackTypeBase(SQLModel):
+    code: str = Field(min_length=1, max_length=30)
+    name: str = Field(min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=255)
+
+    _norm_code = field_validator("code", mode="before")(_lower_strip)
+
+
+class PackTypeCreate(PackTypeBase):
+    pass
+
+
+class PackTypeUpdate(SQLModel):
+    code: str | None = Field(default=None, min_length=1, max_length=30)
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=255)
+
+    _norm_code = field_validator("code", mode="before")(_lower_strip)
+
+
+class PackType(PackTypeBase, AuditFields, table=True):
+    __tablename__ = "pack_types"
+    __table_args__ = (sa.UniqueConstraint("code", name="uq_pack_types_code"),)
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class PackTypePublic(PackTypeBase, AuditPublic):
+    pass
+
+
+class PackTypesPublic(SQLModel):
+    data: list[PackTypePublic]
+    count: int
+
+
+# --- Unit aliases (import cleanup) -------------------------------------------
+class UnitAliasBase(SQLModel):
+    alias: str = Field(min_length=1, max_length=50)
+    unit_id: uuid.UUID | None = Field(default=None, foreign_key="units.id")
+    pack_type_id: uuid.UUID | None = Field(default=None, foreign_key="pack_types.id")
+
+    _norm_alias = field_validator("alias", mode="before")(_lower_strip)
+
+
+class UnitAliasCreate(UnitAliasBase):
+    pass
+
+
+class UnitAliasUpdate(SQLModel):
+    alias: str | None = Field(default=None, min_length=1, max_length=50)
+    unit_id: uuid.UUID | None = None
+    pack_type_id: uuid.UUID | None = None
+
+    _norm_alias = field_validator("alias", mode="before")(_lower_strip)
+
+
+class UnitAlias(UnitAliasBase, AuditFields, table=True):
+    __tablename__ = "unit_aliases"
+    __table_args__ = (
+        sa.UniqueConstraint("alias", name="uq_unit_aliases_alias"),
+        sa.CheckConstraint(
+            "(unit_id IS NULL) <> (pack_type_id IS NULL)", name="ck_unit_aliases_one_target"
+        ),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class UnitAliasPublic(UnitAliasBase, AuditPublic):
+    pass
+
+
+class UnitAliasesPublic(SQLModel):
+    data: list[UnitAliasPublic]
+    count: int
+
+
+# --- Inventory items ---------------------------------------------------------
+class InventoryItemBase(SQLModel):
+    code: str = Field(min_length=1, max_length=50)
+    name: str = Field(min_length=1, max_length=255)
+    description: str | None = Field(default=None, max_length=500)
+    item_subcategory_id: uuid.UUID | None = Field(
+        default=None, foreign_key="itemsubcategory.item_subcategory_id"
+    )
+    base_unit_id: uuid.UUID = Field(foreign_key="units.id")
+    density_g_per_ml: Decimal | None = Field(default=None, gt=0, **QTY)
+
+
+class InventoryItemCreate(InventoryItemBase):
+    pass
+
+
+class InventoryItemUpdate(SQLModel):
+    code: str | None = Field(default=None, min_length=1, max_length=50)
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    description: str | None = Field(default=None, max_length=500)
+    item_subcategory_id: uuid.UUID | None = None
+    density_g_per_ml: Decimal | None = Field(default=None, gt=0, **QTY)
+
+
+class InventoryItem(InventoryItemBase, AuditFields, table=True):
+    __tablename__ = "inventory_items"
+    __table_args__ = (sa.UniqueConstraint("code", name="uq_inventory_items_code"),)
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class InventoryItemPublic(InventoryItemBase, AuditPublic):
+    base_unit_code: str | None = None
+
+
+class InventoryItemsPublic(SQLModel):
+    data: list[InventoryItemPublic]
+    count: int
+
+
+# --- Supplier items (item <-> supplier, with purchase pack) -------------------
+class SupplierItemBase(SQLModel):
+    supplier_id: uuid.UUID = Field(foreign_key="suppliers.supplier_id")
+    supplier_sku: str | None = Field(default=None, max_length=50)
+    priority: int = Field(default=1, ge=1, le=2)
+    pack_type_id: uuid.UUID = Field(foreign_key="pack_types.id")
+    inner_count: int = Field(default=1, ge=1)
+    inner_qty: Decimal = Field(gt=0, **QTY)
+    inner_unit_id: uuid.UUID = Field(foreign_key="units.id")
+    min_order_packs: Decimal = Field(default=Decimal(1), gt=0, **QTY)
+    order_increment: Decimal = Field(default=Decimal(1), gt=0, **QTY)
+    pack_label: str | None = Field(default=None, max_length=100)
+
+
+class SupplierItemCreate(SupplierItemBase):
+    pass
+
+
+class SupplierItemUpdate(SQLModel):
+    supplier_sku: str | None = Field(default=None, max_length=50)
+    priority: int | None = Field(default=None, ge=1, le=2)
+    pack_type_id: uuid.UUID | None = None
+    inner_count: int | None = Field(default=None, ge=1)
+    inner_qty: Decimal | None = Field(default=None, gt=0, **QTY)
+    inner_unit_id: uuid.UUID | None = None
+    min_order_packs: Decimal | None = Field(default=None, gt=0, **QTY)
+    order_increment: Decimal | None = Field(default=None, gt=0, **QTY)
+    pack_label: str | None = Field(default=None, max_length=100)
+
+
+class SupplierItem(SupplierItemBase, AuditFields, table=True):
+    __tablename__ = "supplier_items"
+    __table_args__ = (
+        sa.UniqueConstraint("supplier_id", "item_id", name="uq_supplier_items_supplier_item"),
+        sa.CheckConstraint("priority in (1, 2)", name="ck_supplier_items_priority"),
+        sa.CheckConstraint("inner_count >= 1 AND inner_qty > 0", name="ck_supplier_items_pack"),
+        sa.CheckConstraint(
+            "min_order_packs > 0 AND order_increment > 0", name="ck_supplier_items_order_rules"
+        ),
+        sa.Index(
+            "uq_supplier_items_one_primary",
+            "item_id",
+            unique=True,
+            postgresql_where=sa.text("priority = 1 AND is_active"),
+        ),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    item_id: uuid.UUID = Field(foreign_key="inventory_items.id", index=True)
+    # Server-computed: inner_count x inner_qty converted to the item's base unit.
+    pack_qty_base: Decimal = Field(gt=0, **QTY)
+
+
+class SupplierItemPublic(SupplierItemBase, AuditPublic):
+    item_id: uuid.UUID
+    pack_qty_base: Decimal
+    pack_display: str | None = None
+    current_price: Decimal | None = None
+
+
+class SupplierItemsPublic(SQLModel):
+    data: list[SupplierItemPublic]
+    count: int
+
+
+# --- Supplier item prices (history; never overwritten) ------------------------
+class SupplierItemPriceCreate(SQLModel):
+    unit_price: Decimal = Field(ge=0, **MONEY)
+    effective_from: date
+
+
+class SupplierItemPrice(AuditFields, table=True):
+    __tablename__ = "supplier_item_prices"
+    __table_args__ = (
+        sa.CheckConstraint("unit_price >= 0", name="ck_prices_non_negative"),
+        sa.CheckConstraint(
+            "effective_to IS NULL OR effective_to > effective_from", name="ck_prices_dates"
+        ),
+        sa.Index(
+            "uq_prices_one_current",
+            "supplier_item_id",
+            unique=True,
+            postgresql_where=sa.text("effective_to IS NULL"),
+        ),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    supplier_item_id: uuid.UUID = Field(foreign_key="supplier_items.id", index=True)
+    unit_price: Decimal = Field(**MONEY)
+    effective_from: date
+    effective_to: date | None = None
+
+
+class SupplierItemPricePublic(SQLModel):
+    id: uuid.UUID
+    supplier_item_id: uuid.UUID
+    unit_price: Decimal
+    effective_from: date
+    effective_to: date | None
+    created_at: datetime
+    created_by_id: uuid.UUID | None
+
+
+class SupplierItemPricesPublic(SQLModel):
+    data: list[SupplierItemPricePublic]
+    count: int
+
+
+# --- Stock -------------------------------------------------------------------
+class StockTxnType(str, enum.Enum):
+    opening = "opening"
+    receive = "receive"
+    consume = "consume"
+    adjust = "adjust"
+    transfer_in = "transfer_in"
+    transfer_out = "transfer_out"
+    waste = "waste"
+
+
+class StockLevel(SQLModel, table=True):
+    __tablename__ = "stock_levels"
+    __table_args__ = (
+        sa.UniqueConstraint("item_id", "location_id", name="uq_stock_levels_item_location"),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    item_id: uuid.UUID = Field(foreign_key="inventory_items.id")
+    location_id: uuid.UUID = Field(foreign_key="locations.location_id")
+    on_hand: Decimal = Field(default=Decimal(0), **QTY)
+    par_level: Decimal | None = Field(default=None, ge=0, **QTY)
+    updated_at: datetime = Field(default_factory=_now)
+
+
+class StockLevelPublic(SQLModel):
+    id: uuid.UUID
+    item_id: uuid.UUID
+    item_code: str
+    item_name: str
+    base_unit_code: str
+    location_id: uuid.UUID
+    location_name: str
+    on_hand: Decimal
+    par_level: Decimal | None
+    below_par: bool
+    updated_at: datetime
+
+
+class StockLevelsPublic(SQLModel):
+    data: list[StockLevelPublic]
+    count: int
+
+
+class StockCount(SQLModel, table=True):
+    __tablename__ = "stock_counts"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    location_id: uuid.UUID = Field(foreign_key="locations.location_id")
+    note: str | None = Field(default=None, max_length=500)
+    counted_at: datetime = Field(default_factory=_now)
+    created_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+
+
+class StockTransaction(SQLModel, table=True):
+    """Append-only ledger. A database trigger blocks UPDATE and DELETE."""
+
+    __tablename__ = "stock_transactions"
+    __table_args__ = (
+        sa.CheckConstraint(
+            "txn_type in ('opening','receive','consume','adjust','transfer_in','transfer_out','waste')",
+            name="ck_stock_txn_type",
+        ),
+        sa.CheckConstraint("qty <> 0", name="ck_stock_txn_nonzero"),
+        sa.Index("ix_stock_txn_item_location", "item_id", "location_id", "created_at"),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    item_id: uuid.UUID = Field(foreign_key="inventory_items.id")
+    location_id: uuid.UUID = Field(foreign_key="locations.location_id")
+    qty: Decimal = Field(**QTY)
+    balance_after: Decimal = Field(**QTY)
+    txn_type: StockTxnType = Field(sa_type=sa.String(20))
+    ref_type: str | None = Field(default=None, max_length=30)
+    ref_id: uuid.UUID | None = None
+    note: str | None = Field(default=None, max_length=500)
+    created_at: datetime = Field(default_factory=_now)
+    created_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+
+
+class StockTransactionPublic(SQLModel):
+    id: uuid.UUID
+    item_id: uuid.UUID
+    item_code: str
+    item_name: str
+    base_unit_code: str
+    location_id: uuid.UUID
+    location_name: str
+    qty: Decimal
+    balance_after: Decimal
+    txn_type: StockTxnType
+    ref_type: str | None
+    ref_id: uuid.UUID | None
+    note: str | None
+    created_at: datetime
+    created_by_id: uuid.UUID | None
+    created_by_name: str | None
+
+
+class StockTransactionsPublic(SQLModel):
+    data: list[StockTransactionPublic]
+    count: int
+
+
+class StockAdjustmentCreate(SQLModel):
+    item_id: uuid.UUID
+    location_id: uuid.UUID
+    qty: Decimal = Field(**QTY)  # signed, in the item's base unit
+    txn_type: StockTxnType = StockTxnType.adjust
+    note: str | None = Field(default=None, max_length=500)
+
+
+class StockCountLine(SQLModel):
+    item_id: uuid.UUID
+    counted_qty: Decimal = Field(ge=0, **QTY)
+
+
+class StockCountCreate(SQLModel):
+    location_id: uuid.UUID
+    note: str | None = Field(default=None, max_length=500)
+    lines: list[StockCountLine] = Field(min_length=1)
+
+
+class StockCountResult(SQLModel):
+    stock_count_id: uuid.UUID
+    adjusted: int
+    unchanged: int
+
+
+class ParLevelUpdate(SQLModel):
+    item_id: uuid.UUID
+    location_id: uuid.UUID
+    par_level: Decimal | None = Field(default=None, ge=0, **QTY)
+
+
+class UsageEntry(SQLModel):
+    kind: str
+    id: uuid.UUID
+    label: str
+
+
+class UsagePublic(SQLModel):
+    in_use: bool
+    entries: list[UsageEntry]
+
+
+class PackPreviewEntry(SQLModel):
+    supplier_item_id: uuid.UUID
+    item_code: str
+    item_name: str
+    old_pack_qty_base: Decimal
+    new_pack_qty_base: Decimal
+
+
+class AliasResolution(SQLModel):
+    text: str
+    resolved: bool
+    pack_type_code: str | None = None
+    inner_count: int | None = None
+    inner_qty: Decimal | None = None
+    unit_code: str | None = None
+    message: str | None = None

@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import col, delete, func, select
 
 from app import crud
+from app.api.permissions import get_user_permissions
 from app.api.deps import (
     CurrentUser,
     SessionDep,
@@ -115,6 +116,15 @@ def update_password_me(
     session.add(current_user)
     session.commit()
     return Message(message="Password updated successfully")
+
+
+@router.get("/me/permissions", response_model=list[str])
+def read_my_permissions(session: SessionDep, current_user: CurrentUser) -> Any:
+    """Permissions ("type:value") of the current user, for showing or hiding screens.
+    Superusers get ["*"]. The server still checks every request."""
+    if current_user.is_superuser:
+        return ["*"]
+    return sorted(get_user_permissions(session, current_user))
 
 
 @router.get("/me", response_model=UserPublic)
