@@ -40,6 +40,7 @@ RD Restaurant Depot · S Sysco · MF Martin Food · A Amazon · H Hardy's · K K
 - 2026-12-14: North and South are Locations (areas) within the same single campus. They are rows in the existing `locations` table; no campus entity is needed. Offerings get a `location_id`; order packs are rounded up per location, as in the spreadsheet.
 - 2026-12-14: Keep price history. Prices live in `supplier_item_prices` (supplier_item_id, unit_price, effective_from, effective_to null = current), never overwritten. Order lines copy the price in effect when the order is generated, so past orders keep their original cost.
 - 2026-12-14: One order per program per week (Culinary, Bakery/Pastry, …). Programs are a managed list (`programs` table), and each course belongs to one (`courses.program_id`). Orders are unique on (program, semester, week). Lines keep offering and location, so instructors fill in lines for their own offerings and the Head Chef approves the program's whole order.
+- 2026-12-14: Track stock from the start. Stock is kept per item and location in an append-only ledger (`stock_transactions`) plus a running balance (`stock_levels`). Order generation subtracts stock on hand.
 
 ## Open questions for the client
-- Track stock on hand from the start, or orders only first (stock planned for Phase 5)?
+- none (as of 2026-12-14)
