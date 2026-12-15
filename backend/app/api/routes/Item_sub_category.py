@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException
 from sqlmodel import func, select
 from sqlalchemy.orm import joinedload
 from app.api.deps import CurrentUser, SessionDep
+from app.api.listing import apply_sorting, paginate
 
 from app.models import ItemSubCategory, ItemSubCategoriesPublic, ItemSubCategoryCreate, ItemSubCategoryPublic, ItemSubCategoryUpdate, Message, ItemSubCategoryWithCategory, ItemCategory
 
@@ -37,25 +38,11 @@ def read_item_subcategories(
         )
     
     # Apply sorting
-    if sortBy:
-        # Check if sort column belongs to ItemSubCategory
-        if hasattr(ItemSubCategory, sortBy):
-            sort_column = getattr(ItemSubCategory, sortBy)
-            if sortOrder and sortOrder.lower() == "desc":
-                query = query.order_by(sort_column.desc())
-            else:
-                query = query.order_by(sort_column.asc())
+    query = apply_sorting(query, ItemSubCategory, sortBy, sortOrder)
 
-    # Get total count for pagination
-    total_count = query.count()
-
-    # Apply pagination to the query
-    query = query.offset(skip).limit(limit)
-
-    # Load related category data
-    subcategories = query.options(
-        joinedload(ItemSubCategory.category)
-    ).all()
+    # Load related category data, then page
+    query = query.options(joinedload(ItemSubCategory.category))
+    subcategories, total_count = paginate(query, skip, limit)
 
     return ItemSubCategoriesPublic(data=subcategories, count=total_count)
 
@@ -163,7 +150,7 @@ def update_item_subcategory(
         raise HTTPException(status_code=404, detail="Item subcategory not found")
     
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     
     # If category is being updated, verify it exists
     if item_subcategory_in.item_category_id is not None:
@@ -204,7 +191,7 @@ def delete_item_subcategory(
         raise HTTPException(status_code=404, detail="Item subcategory not found")
     
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     
     # Soft delete by setting isactive to False
     item_subcategory.item_subcategory_isactive = False

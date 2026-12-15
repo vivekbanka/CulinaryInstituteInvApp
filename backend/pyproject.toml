@@ -24,8 +24,8 @@ dependencies = [
     "uvicorn>=0.30.6",
 ]
 
-[project.dependency-groups.dev]
-dependencies = [
+[dependency-groups]
+dev = [
     "pytest>=7.4.3",
     "mypy>=1.8.0",
     "ruff>=0.2.2",

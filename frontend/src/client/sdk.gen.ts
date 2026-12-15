@@ -14,8 +14,6 @@ import type {
   CourseReadCourseResponse,
   CourseDeleteCourseData,
   CourseDeleteCourseResponse,
-  CourseReadCoursesBySemesterData,
-  CourseReadCoursesBySemesterResponse,
   ItemCategoryReadItemCategoriesData,
   ItemCategoryReadItemCategoriesResponse,
   ItemCategoryCreateItemCategoryData,
@@ -148,14 +146,13 @@ import type {
 export class CourseService {
   /**
    * Read Courses
-   * Retrieve courses with optional filtering by semester.
+   * Retrieve active courses.
    * @param data The data for the request.
    * @param data.skip
    * @param data.limit
    * @param data.search
    * @param data.sortBy
    * @param data.sortOrder
-   * @param data.semesterId
    * @returns CoursesPublicList Successful Response
    * @throws ApiError
    */
@@ -171,7 +168,6 @@ export class CourseService {
         search: data.search,
         sortBy: data.sortBy,
         sortOrder: data.sortOrder,
-        semester_id: data.semesterId,
       },
       errors: {
         422: "Validation Error",
@@ -181,7 +177,7 @@ export class CourseService {
 
   /**
    * Create Course
-   * Create a new course associated with a semester.
+   * Create a new course.
    * @param data The data for the request.
    * @param data.requestBody
    * @returns CoursesPublic Successful Response
@@ -266,35 +262,6 @@ export class CourseService {
       url: "/api/v1/courses/{id}",
       path: {
         id: data.id,
-      },
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-
-  /**
-   * Read Courses By Semester
-   * Get all courses for a specific semester.
-   * @param data The data for the request.
-   * @param data.semesterId
-   * @param data.skip
-   * @param data.limit
-   * @returns CoursesPublicList Successful Response
-   * @throws ApiError
-   */
-  public static readCoursesBySemester(
-    data: CourseReadCoursesBySemesterData,
-  ): CancelablePromise<CourseReadCoursesBySemesterResponse> {
-    return __request(OpenAPI, {
-      method: "GET",
-      url: "/api/v1/courses/semester/{semester_id}",
-      path: {
-        semester_id: data.semesterId,
-      },
-      query: {
-        skip: data.skip,
-        limit: data.limit,
       },
       errors: {
         422: "Validation Error",
@@ -1498,7 +1465,7 @@ export class UserRoleService {
    * Assign a role to a user.
    * @param data The data for the request.
    * @param data.requestBody
-   * @returns UserRolesPublic Successful Response
+   * @returns UserRolePublic Successful Response
    * @throws ApiError
    */
   public static createUserRole(
@@ -1521,7 +1488,7 @@ export class UserRoleService {
    * @param data The data for the request.
    * @param data.id
    * @param data.requestBody
-   * @returns UserRolesPublic Successful Response
+   * @returns UserRolePublic Successful Response
    * @throws ApiError
    */
   public static updateUserRole(
@@ -1546,7 +1513,7 @@ export class UserRoleService {
    * Get user role by ID.
    * @param data The data for the request.
    * @param data.id
-   * @returns UserRolesPublic Successful Response
+   * @returns UserRolePublic Successful Response
    * @throws ApiError
    */
   public static readUserRole(
@@ -1592,7 +1559,7 @@ export class UserRoleService {
    * Get all roles for a specific user.
    * @param data The data for the request.
    * @param data.userId
-   * @returns UserRolePublic Successful Response
+   * @returns UserRolesPublic Successful Response
    * @throws ApiError
    */
   public static readUserRolesByUser(
@@ -1615,7 +1582,7 @@ export class UserRoleService {
    * Get all users that have a specific role.
    * @param data The data for the request.
    * @param data.roleId
-   * @returns UserRolePublic Successful Response
+   * @returns UserRolesPublic Successful Response
    * @throws ApiError
    */
   public static readUsersByRole(

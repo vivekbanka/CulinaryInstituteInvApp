@@ -31,7 +31,7 @@ const DeleteRoleClaim = ({ id }: DeleteRoleClaimProps) => {
   const { showSuccessToast } = useCustomToast()
 
   const mutation = useMutation({
-    mutationFn: () => RoleClaimsService.deleteRoleClaim({ id: id }),
+    mutationFn: () => RoleClaimsService.deleteRoleClaim({ roleClaimId: id }),
     onSuccess: () => {
       showSuccessToast("Role claim deleted successfully.")
       setIsOpen(false)

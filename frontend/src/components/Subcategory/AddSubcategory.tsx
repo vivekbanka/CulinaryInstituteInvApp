@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { type SubmitHandler, useForm } from "react-hook-form"
+import { useForm } from "react-hook-form"
 
 import {
     Button,
@@ -16,7 +16,7 @@ import { FaPlus } from "react-icons/fa"
 import useCustomToast from "../../hooks/useCustomToast"
 import { handleError } from "../../utils"
 import type { ApiError } from "../../client/core/ApiError"
-import { type ItemCategoryCreate, ItemCategoryService } from "../../client"
+import { ItemCategoryService } from "../../client"
 import {
     DialogBody,
     DialogCloseTrigger,
@@ -64,7 +64,7 @@ const AddSubcategory = ({ preselectedCategoryId }: AddSubCategoryProps) =>{
   });
 
     // Fetch categories for dropdown
-    const { data: categoriesResponse, isLoading: isCategoriesLoading } = useQuery({
+    const { data: categoriesResponse } = useQuery({
       queryKey: ["categories"],
       queryFn: () => ItemCategoryService.readItemCategories(),
     });

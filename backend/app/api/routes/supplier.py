@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException
 from sqlmodel import SQLModel, Field, Relationship, func, select
 
 from app.api.deps import CurrentUser, SessionDep
+from app.api.listing import apply_sorting, paginate
 from app.models import Message, Suppliers, SuppliersCreate, SuppliersPublic, SuppliersPublicList, SuppliersUpdate
 
 
@@ -32,19 +33,10 @@ def read_suppliers(
             (Suppliers.email.ilike(search_term))
         )
 
-    if sortBy:
-        sort_column = getattr(Suppliers, sortBy, None)
-        if sort_column:
-            if sortOrder and sortOrder.lower() == "desc":
-                query = query.order_by(sort_column.desc())
-            else:
-                query = query.order_by(sort_column.asc())
+    query = apply_sorting(query, Suppliers, sortBy, sortOrder)
     
     # Get total count for pagination
-    total_count = query.count()
-    
-    # Apply pagination
-    items = query.offset(skip).limit(limit).all()
+    items, total_count = paginate(query, skip, limit)
     return SuppliersPublicList(data=items, count=total_count)
 
 @router.post("/", response_model=SuppliersPublic)
@@ -84,7 +76,7 @@ def update_supplier(*, session: SessionDep, current_user: CurrentUser, id: uuid.
         raise HTTPException(status_code=404, detail="Supplier not found")
     
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     
     update_dict = supplier_in.model_dump(exclude_unset=True)
     
@@ -119,7 +111,7 @@ def read_supplier(*, session: SessionDep, current_user: CurrentUser, id: uuid.UU
         raise HTTPException(status_code=404, detail="Supplier not found")
     
     if not current_user.is_superuser and not supplier.is_active:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     
     return supplier
 
@@ -135,7 +127,7 @@ def delete_supplier(
         raise HTTPException(status_code=404, detail="Supplier not found")
     
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     
     supplier.is_active = False
     supplier.updated_at = datetime.now()

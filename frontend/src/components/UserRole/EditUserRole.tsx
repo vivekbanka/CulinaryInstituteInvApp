@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { type SubmitHandler, useForm } from "react-hook-form"
 import {
   Button,
@@ -41,7 +41,7 @@ const EditUserRole = ({ item }: EditUserRoleProps) => {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isValid, isSubmitting },
+    formState: { isValid, isSubmitting },
   } = useForm<UserRoleUpdate>({
     mode: "onBlur",
     criteriaMode: "all",
@@ -99,9 +99,7 @@ const EditUserRole = ({ item }: EditUserRoleProps) => {
           </DialogHeader>
           <DialogBody>
             <Text mb={4}>
-              Update user role status for{" "}
-              {item.user?.email || item.user?.username || "User"} as{" "}
-              {item.role?.role_name || "Role"}.
+              Update the status of this user role.
             </Text>
             <VStack gap={4}>
               <FormControl display="flex" alignItems="center">

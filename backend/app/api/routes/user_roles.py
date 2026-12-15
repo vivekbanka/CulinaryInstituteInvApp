@@ -25,13 +25,13 @@ def read_user_roles(
     else:
         count_statement = (
             select(func.count())
-            .where(UserRole.user_role_isactive == True)
+            .where(UserRole.is_active == True)
             .select_from(UserRole)
         )
         count = session.exec(count_statement).one()
         statement = (
             select(UserRole)
-            .where(UserRole.user_role_isactive == True)
+            .where(UserRole.is_active == True)
             .offset(skip)
             .limit(limit)
         )
@@ -39,7 +39,7 @@ def read_user_roles(
 
     return UserRolesPublic(data=user_roles, count=count)
 
-@router.post("/", response_model=UserRolesPublic)
+@router.post("/", response_model=UserRolePublic)
 def create_user_role(*, session: SessionDep, current_user: CurrentUser, user_role_in: UserRoleCreate) -> Any:
     """
     Assign a role to a user.
@@ -64,7 +64,7 @@ def create_user_role(*, session: SessionDep, current_user: CurrentUser, user_rol
     session.refresh(user_role)
     return user_role
 
-@router.put("/{id}", response_model=UserRolesPublic)
+@router.put("/{id}", response_model=UserRolePublic)
 def update_user_role(*, session: SessionDep, current_user: CurrentUser, id: uuid.UUID, user_role_in: UserRoleUpdate) -> Any:
     """
     Update a user role.
@@ -73,7 +73,7 @@ def update_user_role(*, session: SessionDep, current_user: CurrentUser, id: uuid
     if not user_role:
         raise HTTPException(status_code=404, detail="User role not found")
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     update_dict = user_role_in.model_dump(exclude_unset=True)
     user_role.sqlmodel_update(update_dict)
     session.add(user_role)
@@ -81,7 +81,7 @@ def update_user_role(*, session: SessionDep, current_user: CurrentUser, id: uuid
     session.refresh(user_role)
     return user_role
 
-@router.get("/{id}", response_model=UserRolesPublic)
+@router.get("/{id}", response_model=UserRolePublic)
 def read_user_role(*, session: SessionDep, current_user: CurrentUser, id: uuid.UUID) -> Any:
     """
     Get user role by ID.
@@ -89,24 +89,24 @@ def read_user_role(*, session: SessionDep, current_user: CurrentUser, id: uuid.U
     user_role = session.get(UserRole, id)
     if not user_role:
         raise HTTPException(status_code=404, detail="User role not found")
-    if not current_user.is_superuser and not user_role.user_role_isactive:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+    if not current_user.is_superuser and not user_role.is_active:
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     return user_role
 
-@router.get("/user/{user_id}", response_model=UserRolePublic)
+@router.get("/user/{user_id}", response_model=UserRolesPublic)
 def read_user_roles_by_user(*, session: SessionDep, current_user: CurrentUser, user_id: uuid.UUID) -> Any:
     """
     Get all roles for a specific user.
     """
     # Check if requesting user is superuser or the user themselves
     if not current_user.is_superuser and current_user.id != user_id:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     
     count_statement = (
         select(func.count())
         .where(
             UserRole.user_id == user_id,
-            UserRole.user_role_isactive == True
+            UserRole.is_active == True
         )
         .select_from(UserRole)
     )
@@ -116,26 +116,26 @@ def read_user_roles_by_user(*, session: SessionDep, current_user: CurrentUser, u
         select(UserRole)
         .where(
             UserRole.user_id == user_id,
-            UserRole.user_role_isactive == True
+            UserRole.is_active == True
         )
     )
     user_roles = session.exec(statement).all()
     
-    return UserRolePublic(data=user_roles, count=count)
+    return UserRolesPublic(data=user_roles, count=count)
 
-@router.get("/role/{role_id}", response_model=UserRolePublic)
+@router.get("/role/{role_id}", response_model=UserRolesPublic)
 def read_users_by_role(*, session: SessionDep, current_user: CurrentUser, role_id: uuid.UUID) -> Any:
     """
     Get all users that have a specific role.
     """
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     
     count_statement = (
         select(func.count())
         .where(
             UserRole.role_id == role_id,
-            UserRole.user_role_isactive == True
+            UserRole.is_active == True
         )
         .select_from(UserRole)
     )
@@ -145,12 +145,12 @@ def read_users_by_role(*, session: SessionDep, current_user: CurrentUser, role_i
         select(UserRole)
         .where(
             UserRole.role_id == role_id,
-            UserRole.user_role_isactive == True
+            UserRole.is_active == True
         )
     )
     user_roles = session.exec(statement).all()
     
-    return UserRolePublic(data=user_roles, count=count)
+    return UserRolesPublic(data=user_roles, count=count)
 
 @router.delete("/{id}")
 def delete_user_role(
@@ -163,9 +163,8 @@ def delete_user_role(
     if not user_role:
         raise HTTPException(status_code=404, detail="User role not found")
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permission")
-    update_dict = UserRoleUpdate(user_role_isactive=False)
-    user_role.sqlmodel_update(update_dict)
+        raise HTTPException(status_code=403, detail="Not enough permissions")
+    user_role.sqlmodel_update({"is_active": False, "updated_by_id": current_user.id})
     session.add(user_role)
     session.commit()
     session.refresh(user_role)

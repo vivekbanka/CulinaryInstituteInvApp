@@ -7,7 +7,6 @@ import {
     DialogTitle,
     Input,
     Text,
-    Textarea,
     VStack,
   } from "@chakra-ui/react"
 

@@ -9,7 +9,7 @@ import {
     Table,
     VStack,
   } from "@chakra-ui/react"
-  import { FormControl, FormLabel } from "@chakra-ui/form-control"
+  import { FormControl } from "@chakra-ui/form-control"
   import { useQuery } from "@tanstack/react-query"
   import { createFileRoute, useNavigate } from "@tanstack/react-router"
   import { FiSearch } from "react-icons/fi"
@@ -77,12 +77,12 @@ import {
   
     const setPage = (newPage: number) =>
       navigate({
-        search: (prev) => ({ ...prev, page: newPage }),
+        search: (prev: z.infer<typeof rolesSearchSchema>) => ({ ...prev, page: newPage }),
       })
       
     const handleSearch = () => {
       navigate({
-        search: (prev) => ({ ...prev, page: 1, search: searchInput }),
+        search: (prev: z.infer<typeof rolesSearchSchema>) => ({ ...prev, page: 1, search: searchInput }),
       })
     }
     
@@ -94,7 +94,7 @@ import {
       }
       
       navigate({
-        search: (prev) => ({ ...prev, sortBy: field, sortOrder: newSortOrder }),
+        search: (prev: z.infer<typeof rolesSearchSchema>) => ({ ...prev, sortBy: field, sortOrder: newSortOrder }),
       })
     }
     
@@ -144,7 +144,7 @@ import {
                 onClick={() => {
                   setSearchInput("")
                   navigate({
-                    search: (prev) => ({ ...prev, page: 1, search: undefined }),
+                    search: (prev: z.infer<typeof rolesSearchSchema>) => ({ ...prev, page: 1, search: undefined }),
                   })
                 }}
                 mt={4}
@@ -184,7 +184,7 @@ import {
                 setSearchInput("")
                 if (search) {
                   navigate({
-                    search: (prev) => ({ ...prev, page: 1, search: undefined }),
+                    search: (prev: z.infer<typeof rolesSearchSchema>) => ({ ...prev, page: 1, search: undefined }),
                   })
                 }
               }}
@@ -222,13 +222,6 @@ import {
                 </Table.Cell>
                 <Table.Cell truncate maxW="35%">
                   {role.role_name}
-                </Table.Cell>
-                <Table.Cell
-                  color={!role.role_description ? "gray" : "inherit"}
-                  truncate
-                  maxW="35%"
-                >
-                  {role.role_description || "N/A"}
                 </Table.Cell>
                 <Table.Cell width="10%">
                   <RoleActionsMenu role={role} />

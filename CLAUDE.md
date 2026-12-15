@@ -16,7 +16,8 @@ Backend: FastAPI + SQLModel + Alembic + Postgres (`backend/app`). Frontend: Reac
 ## Commands
 - Full stack: `docker compose watch`. API docs at http://localhost:8000/docs
 - Migrations (in backend): `alembic revision --autogenerate -m "msg"` then `alembic upgrade head`
-- Backend tests/lint: `backend/scripts/test.sh`, `backend/scripts/lint.sh`, `backend/scripts/format.sh`
+- Backend tests: `cd backend && POSTGRES_DB=CIL_test uv run pytest`. **Never against `CIL`**: teardown deletes all users.
+- Backend lint/format: `backend/scripts/lint.sh`, `backend/scripts/format.sh`
 - Frontend: `npm run dev`, `npm run build`, `npm run lint` (biome)
 - Regenerate TS client after API changes: `scripts/generate-client.sh` (rewrites `frontend/src/client/*.gen.ts`)
 

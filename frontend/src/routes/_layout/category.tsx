@@ -9,7 +9,7 @@ import {
   Table,
   VStack,
 } from "@chakra-ui/react"
-import { FormControl, FormLabel } from "@chakra-ui/form-control"
+import { FormControl } from "@chakra-ui/form-control"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { FiSearch } from "react-icons/fi"
@@ -77,12 +77,12 @@ function CategoryTable() {
 
   const setPage = (newPage: number) =>
     navigate({
-      search: (prev) => ({ ...prev, page: newPage }),
+      search: (prev: z.infer<typeof itemsSearchSchema>) => ({ ...prev, page: newPage }),
     })
     
   const handleSearch = () => {
     navigate({
-      search: (prev) => ({ ...prev, page: 1, search: searchInput }),
+      search: (prev: z.infer<typeof itemsSearchSchema>) => ({ ...prev, page: 1, search: searchInput }),
     })
   }
   
@@ -94,7 +94,7 @@ function CategoryTable() {
     }
     
     navigate({
-      search: (prev) => ({ ...prev, sortBy: field, sortOrder: newSortOrder }),
+      search: (prev: z.infer<typeof itemsSearchSchema>) => ({ ...prev, sortBy: field, sortOrder: newSortOrder }),
     })
   }
   
@@ -144,7 +144,7 @@ function CategoryTable() {
               onClick={() => {
                 setSearchInput("")
                 navigate({
-                  search: (prev) => ({ ...prev, page: 1, search: undefined }),
+                  search: (prev: z.infer<typeof itemsSearchSchema>) => ({ ...prev, page: 1, search: undefined }),
                 })
               }}
               mt={4}
@@ -184,7 +184,7 @@ function CategoryTable() {
               setSearchInput("")
               if (search) {
                 navigate({
-                  search: (prev) => ({ ...prev, page: 1, search: undefined }),
+                  search: (prev: z.infer<typeof itemsSearchSchema>) => ({ ...prev, page: 1, search: undefined }),
                 })
               }
             }}
