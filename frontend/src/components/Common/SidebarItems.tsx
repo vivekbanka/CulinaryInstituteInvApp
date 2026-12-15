@@ -4,14 +4,17 @@ import { Link as RouterLink } from "@tanstack/react-router"
 import { BiCategoryAlt } from "react-icons/bi"
 import { FaUsersCog } from "react-icons/fa"
 import { FaCriticalRole } from "react-icons/fa"
-import { FaBook, FaLocationDot, FaUsersViewfinder } from "react-icons/fa6"
+import { FaLocationDot, FaUsersViewfinder } from "react-icons/fa6"
 import { FiBriefcase, FiHome, FiSettings, FiUsers } from "react-icons/fi"
 import type { IconType } from "react-icons/lib"
 
 import type { UserPublic } from "@/client"
 import usePermissions from "@/hooks/usePermissions"
 import {
+  FiBook,
+  FiBookOpen,
   FiBox,
+  FiCalendar,
   FiClipboard,
   FiClock,
   FiLayers,
@@ -51,6 +54,13 @@ const SidebarItems = ({ onClose }: SidebarItemsProps) => {
       : []),
     { icon: FiTruck, title: "Suppliers", path: "/suppliers" },
   ]
+  // Everyone can read these; Faculty see only offerings they teach.
+  const academic: Item[] = [
+    { icon: FiLayers, title: "Programs", path: "/programs" },
+    { icon: FiCalendar, title: "Semesters", path: "/semesters" },
+    { icon: FiBook, title: "Courses", path: "/courses" },
+    { icon: FiBookOpen, title: "Offerings", path: "/offerings" },
+  ]
   const masterData: Item[] = can("master_data:write")
     ? [
         { icon: TbRulerMeasure, title: "Units", path: "/units" },
@@ -66,7 +76,6 @@ const SidebarItems = ({ onClose }: SidebarItemsProps) => {
         { icon: BiCategoryAlt, title: "Category", path: "/category" },
         // {icon:MdOutlineCategory, title:"Sub Category", path:"/subcategory"},
         { icon: FaLocationDot, title: "Location", path: "/location" },
-        { icon: FaBook, title: "Course", path: "/courses" },
         { icon: FaUsersCog, title: "Roles", path: "/roles" },
         {
           icon: FaUsersViewfinder,
@@ -103,6 +112,10 @@ const SidebarItems = ({ onClose }: SidebarItemsProps) => {
         Menu
       </Text>
       <Box>{renderItems(finalItems)}</Box>
+      <Text fontSize="xs" px={4} pt={4} pb={2} fontWeight="bold">
+        Academic
+      </Text>
+      <Box>{renderItems(academic)}</Box>
       <Text fontSize="xs" px={4} pt={4} pb={2} fontWeight="bold">
         Inventory
       </Text>

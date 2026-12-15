@@ -1,5 +1,7 @@
 from datetime import datetime 
 import uuid
+
+import sqlalchemy as sa
 from typing import Any, Dict, List, Optional, ClassVar
 from pydantic import EmailStr
 from sqlmodel import Field, Relationship, SQLModel,Column,TIMESTAMP, text
@@ -522,6 +524,9 @@ class CoursesBase(SQLModel):
     course_name: str = Field(min_length=1, max_length=255)
     course_description: str = Field(default="")
     is_active: bool = Field(default=True)
+    # Level 1-5 (database check) and owning program. Nullable for courses created before Phase 2.
+    level: int | None = Field(default=None, ge=1, le=5)
+    program_id: uuid.UUID | None = Field(default=None, foreign_key="programs.id", index=True)
 
 class CoursesCreate(CoursesBase):
     """ Model for creating Courses"""
@@ -531,6 +536,8 @@ class CoursesUpdate(SQLModel):
     course_name: str | None = Field(min_length=1, max_length=255, default=None)
     course_description: str | None = Field(default=None)
     is_active: bool | None = Field(default=None)
+    level: int | None = Field(default=None, ge=1, le=5)
+    program_id: uuid.UUID | None = Field(default=None)
 
 class CoursesPublic(CoursesBase):
     """Model for the Public API response"""
@@ -548,6 +555,9 @@ class CoursesPublicList(SQLModel):
 
 class Courses(CoursesBase, table=True):
     __tablename__ = "courses"
+    __table_args__ = (
+        sa.CheckConstraint("level IS NULL OR level BETWEEN 1 AND 5", name="ck_courses_level"),
+    )
     course_id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
 
     
@@ -860,6 +870,7 @@ class InventoryItem(InventoryItemBase, AuditFields, table=True):
 
 class InventoryItemPublic(InventoryItemBase, AuditPublic):
     base_unit_code: str | None = None
+    levels: list[int] = []  # allowed course levels; empty = all levels
 
 
 class InventoryItemsPublic(SQLModel):
@@ -1132,3 +1143,163 @@ class AliasResolution(SQLModel):
     inner_qty: Decimal | None = None
     unit_code: str | None = None
     message: str | None = None
+
+
+# ---------------------------------------------------------------------------
+# Phase 2: academic structure (programs, offerings, faculty and director
+# assignment, item level rules). See docs/brain/roadmap.md.
+# ---------------------------------------------------------------------------
+
+
+# --- Programs ----------------------------------------------------------------
+class ProgramBase(SQLModel):
+    code: str = Field(min_length=1, max_length=20)
+    name: str = Field(min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=500)
+
+    _norm_code = field_validator("code", mode="before")(
+        lambda v: v.strip().upper() if isinstance(v, str) else v
+    )
+
+
+class ProgramCreate(ProgramBase):
+    pass
+
+
+class ProgramUpdate(SQLModel):
+    code: str | None = Field(default=None, min_length=1, max_length=20)
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=500)
+
+    _norm_code = field_validator("code", mode="before")(
+        lambda v: v.strip().upper() if isinstance(v, str) else v
+    )
+
+
+class Program(ProgramBase, AuditFields, table=True):
+    __tablename__ = "programs"
+    __table_args__ = (sa.UniqueConstraint("code", name="uq_programs_code"),)
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class PersonRef(SQLModel):
+    user_id: uuid.UUID
+    full_name: str | None = None
+    email: str
+
+
+class ProgramPublic(ProgramBase, AuditPublic):
+    directors: list[PersonRef] = []
+
+
+class ProgramsPublic(SQLModel):
+    data: list[ProgramPublic]
+    count: int
+
+
+class ProgramDirector(AuditFields, table=True):
+    """Which Directors run a program. Removing one sets is_active to false."""
+
+    __tablename__ = "program_directors"
+    __table_args__ = (
+        sa.UniqueConstraint("program_id", "user_id", name="uq_program_directors"),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    program_id: uuid.UUID = Field(foreign_key="programs.id", index=True)
+    user_id: uuid.UUID = Field(foreign_key="user.id", index=True)
+
+
+class PersonAssign(SQLModel):
+    user_id: uuid.UUID
+
+
+# --- Course offerings ----------------------------------------------------------
+class CourseOfferingBase(SQLModel):
+    semester_id: uuid.UUID = Field(foreign_key="semesters.semester_id", index=True)
+    course_id: uuid.UUID = Field(foreign_key="courses.course_id", index=True)
+    location_id: uuid.UUID = Field(foreign_key="locations.location_id")
+    student_count: int = Field(default=0, ge=0)
+    start_week: int = Field(default=1, ge=1)
+    end_week: int = Field(default=1, ge=1)
+
+
+class CourseOfferingCreate(CourseOfferingBase):
+    pass
+
+
+class CourseOfferingUpdate(SQLModel):
+    location_id: uuid.UUID | None = None
+    student_count: int | None = Field(default=None, ge=0)
+    start_week: int | None = Field(default=None, ge=1)
+    end_week: int | None = Field(default=None, ge=1)
+
+
+class CourseOffering(CourseOfferingBase, AuditFields, table=True):
+    __tablename__ = "course_offerings"
+    __table_args__ = (
+        sa.CheckConstraint("student_count >= 0", name="ck_offerings_students"),
+        sa.CheckConstraint(
+            "start_week >= 1 AND end_week >= start_week", name="ck_offerings_weeks"
+        ),
+        sa.Index(
+            "uq_offerings_semester_course_location",
+            "semester_id",
+            "course_id",
+            "location_id",
+            unique=True,
+            postgresql_where=sa.text("is_active"),
+        ),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class CourseOfferingPublic(CourseOfferingBase, AuditPublic):
+    semester_name: str
+    course_name: str
+    course_level: int | None
+    program_id: uuid.UUID | None
+    program_name: str | None
+    location_name: str
+    faculty: list[PersonRef] = []
+
+
+class CourseOfferingsPublic(SQLModel):
+    data: list[CourseOfferingPublic]
+    count: int
+
+
+class OfferingFaculty(AuditFields, table=True):
+    """Which faculty teach an offering. Removing one sets is_active to false."""
+
+    __tablename__ = "offering_faculty"
+    __table_args__ = (
+        sa.UniqueConstraint("offering_id", "user_id", name="uq_offering_faculty"),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    offering_id: uuid.UUID = Field(foreign_key="course_offerings.id", index=True)
+    user_id: uuid.UUID = Field(foreign_key="user.id", index=True)
+
+
+# --- Item level rules (Cuisine "levels allowed") -------------------------------
+class ItemLevelRule(AuditFields, table=True):
+    """Course levels that may order an item. No active rows = every level."""
+
+    __tablename__ = "item_level_rules"
+    __table_args__ = (
+        sa.UniqueConstraint("item_id", "level", name="uq_item_level_rules"),
+        sa.CheckConstraint("level BETWEEN 1 AND 5", name="ck_item_level_rules_level"),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    item_id: uuid.UUID = Field(foreign_key="inventory_items.id", index=True)
+    level: int = Field(ge=1, le=5)
+
+
+class ItemLevelsUpdate(SQLModel):
+    levels: list[int] = Field(default=[])
+
+    @field_validator("levels")
+    @classmethod
+    def _check_levels(cls, v: list[int]) -> list[int]:
+        if any(level < 1 or level > 5 for level in v):
+            raise ValueError("Levels must be between 1 and 5")
+        return sorted(set(v))

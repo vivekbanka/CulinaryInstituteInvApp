@@ -25,3 +25,15 @@ export function localToday(): string {
     "0",
   )}-${String(d.getDate()).padStart(2, "0")}`
 }
+
+/** "2027-01-04T00:00:00" → "2027-01-04" (no time zone shift). */
+export const dateOnly = (v: string | null | undefined) =>
+  v ? v.slice(0, 10) : ""
+
+/** Weeks in a semester, counted like the server: ceil((days + 1) / 7). */
+export function semesterWeeks(start: string, end: string): number {
+  const ms =
+    Date.parse(`${dateOnly(end)}T00:00:00Z`) -
+    Date.parse(`${dateOnly(start)}T00:00:00Z`)
+  return Math.max(1, Math.ceil((Math.round(ms / 86_400_000) + 1) / 7))
+}

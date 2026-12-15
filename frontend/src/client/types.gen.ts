@@ -19,6 +19,47 @@ export type Body_login_login_access_token = {
   client_secret?: string | null
 }
 
+export type CourseOfferingCreate = {
+  semester_id: string
+  course_id: string
+  location_id: string
+  student_count?: number
+  start_week?: number
+  end_week?: number
+}
+
+export type CourseOfferingPublic = {
+  id: string
+  is_active: boolean
+  created_at: string
+  updated_at?: string | null
+  semester_id: string
+  course_id: string
+  location_id: string
+  student_count?: number
+  start_week?: number
+  end_week?: number
+  semester_name: string
+  course_name: string
+  course_level: number | null
+  program_id: string | null
+  program_name: string | null
+  location_name: string
+  faculty?: Array<PersonRef>
+}
+
+export type CourseOfferingsPublic = {
+  data: Array<CourseOfferingPublic>
+  count: number
+}
+
+export type CourseOfferingUpdate = {
+  location_id?: string | null
+  student_count?: number | null
+  start_week?: number | null
+  end_week?: number | null
+}
+
 /**
  * Model for creating Courses
  */
@@ -26,6 +67,8 @@ export type CoursesCreate = {
   course_name: string
   course_description?: string
   is_active?: boolean
+  level?: number | null
+  program_id?: string | null
 }
 
 /**
@@ -35,6 +78,8 @@ export type CoursesPublic = {
   course_name: string
   course_description?: string
   is_active?: boolean
+  level?: number | null
+  program_id?: string | null
   course_id: string
   created_at: string
   updated_at?: string | null
@@ -57,6 +102,8 @@ export type CoursesUpdate = {
   course_name?: string | null
   course_description?: string | null
   is_active?: boolean | null
+  level?: number | null
+  program_id?: string | null
 }
 
 export type Dimension = "mass" | "volume" | "count"
@@ -86,6 +133,7 @@ export type InventoryItemPublic = {
   base_unit_id: string
   density_g_per_ml?: string | null
   base_unit_code?: string | null
+  levels?: Array<number>
 }
 
 export type InventoryItemsPublic = {
@@ -144,6 +192,10 @@ export type ItemCategoryUpdate = {
 export type ItemCreate = {
   title: string
   description?: string | null
+}
+
+export type ItemLevelsUpdate = {
+  levels?: Array<number>
 }
 
 export type ItemPublic = {
@@ -312,11 +364,49 @@ export type ParLevelUpdate = {
   par_level?: number | string | null
 }
 
+export type PersonAssign = {
+  user_id: string
+}
+
+export type PersonRef = {
+  user_id: string
+  full_name?: string | null
+  email: string
+}
+
 export type PrivateUserCreate = {
   email: string
   password: string
   full_name: string
   is_verified?: boolean
+}
+
+export type ProgramCreate = {
+  code: string
+  name: string
+  description?: string | null
+}
+
+export type ProgramPublic = {
+  id: string
+  is_active: boolean
+  created_at: string
+  updated_at?: string | null
+  code: string
+  name: string
+  description?: string | null
+  directors?: Array<PersonRef>
+}
+
+export type ProgramsPublic = {
+  data: Array<ProgramPublic>
+  count: number
+}
+
+export type ProgramUpdate = {
+  code?: string | null
+  name?: string | null
+  description?: string | null
 }
 
 /**
@@ -802,10 +892,13 @@ export type ValidationError = {
 }
 
 export type CourseReadCoursesData = {
+  includeInactive?: boolean
+  level?: number | null
   limit?: number
-  search?: string
+  programId?: string | null
+  search?: string | null
   skip?: number
-  sortBy?: string
+  sortBy?: string | null
   sortOrder?: string
 }
 
@@ -835,6 +928,24 @@ export type CourseDeleteCourseData = {
 }
 
 export type CourseDeleteCourseResponse = Message
+
+export type CourseReadCourseUsageData = {
+  id: string
+}
+
+export type CourseReadCourseUsageResponse = UsagePublic
+
+export type CourseDeactivateCourseData = {
+  id: string
+}
+
+export type CourseDeactivateCourseResponse = Message
+
+export type CourseActivateCourseData = {
+  id: string
+}
+
+export type CourseActivateCourseResponse = Message
 
 export type InventoryItemReadInventoryItemsData = {
   includeInactive?: boolean
@@ -878,6 +989,13 @@ export type InventoryItemActivateInventoryItemData = {
 }
 
 export type InventoryItemActivateInventoryItemResponse = Message
+
+export type InventoryItemUpdateItemLevelsData = {
+  id: string
+  requestBody: ItemLevelsUpdate
+}
+
+export type InventoryItemUpdateItemLevelsResponse = InventoryItemPublic
 
 export type InventoryItemReadItemSupplierItemsData = {
   id: string
@@ -1093,6 +1211,69 @@ export type LoginRecoverPasswordHtmlContentData = {
 
 export type LoginRecoverPasswordHtmlContentResponse = string
 
+export type OfferingReadOfferingsData = {
+  courseId?: string | null
+  includeInactive?: boolean
+  limit?: number
+  locationId?: string | null
+  mine?: boolean
+  programId?: string | null
+  search?: string | null
+  semesterId?: string | null
+  skip?: number
+  sortBy?: string | null
+  sortOrder?: string
+}
+
+export type OfferingReadOfferingsResponse = CourseOfferingsPublic
+
+export type OfferingCreateOfferingData = {
+  requestBody: CourseOfferingCreate
+}
+
+export type OfferingCreateOfferingResponse = CourseOfferingPublic
+
+export type OfferingReadFacultyOptionsResponse = Array<PersonRef>
+
+export type OfferingReadOfferingData = {
+  id: string
+}
+
+export type OfferingReadOfferingResponse = CourseOfferingPublic
+
+export type OfferingUpdateOfferingData = {
+  id: string
+  requestBody: CourseOfferingUpdate
+}
+
+export type OfferingUpdateOfferingResponse = CourseOfferingPublic
+
+export type OfferingDeactivateOfferingData = {
+  id: string
+}
+
+export type OfferingDeactivateOfferingResponse = Message
+
+export type OfferingActivateOfferingData = {
+  id: string
+}
+
+export type OfferingActivateOfferingResponse = Message
+
+export type OfferingAssignFacultyData = {
+  id: string
+  requestBody: PersonAssign
+}
+
+export type OfferingAssignFacultyResponse = CourseOfferingPublic
+
+export type OfferingRemoveFacultyData = {
+  id: string
+  userId: string
+}
+
+export type OfferingRemoveFacultyResponse = CourseOfferingPublic
+
 export type PackTypeReadPackTypesData = {
   includeInactive?: boolean
   limit?: number
@@ -1146,6 +1327,70 @@ export type PrivateCreateUserData = {
 }
 
 export type PrivateCreateUserResponse = UserPublic
+
+export type ProgramReadProgramsData = {
+  includeInactive?: boolean
+  limit?: number
+  search?: string | null
+  skip?: number
+  sortBy?: string | null
+  sortOrder?: string
+}
+
+export type ProgramReadProgramsResponse = ProgramsPublic
+
+export type ProgramCreateProgramData = {
+  requestBody: ProgramCreate
+}
+
+export type ProgramCreateProgramResponse = ProgramPublic
+
+export type ProgramReadDirectorOptionsResponse = Array<PersonRef>
+
+export type ProgramReadProgramData = {
+  id: string
+}
+
+export type ProgramReadProgramResponse = ProgramPublic
+
+export type ProgramUpdateProgramData = {
+  id: string
+  requestBody: ProgramUpdate
+}
+
+export type ProgramUpdateProgramResponse = ProgramPublic
+
+export type ProgramReadProgramUsageData = {
+  id: string
+}
+
+export type ProgramReadProgramUsageResponse = UsagePublic
+
+export type ProgramDeactivateProgramData = {
+  id: string
+}
+
+export type ProgramDeactivateProgramResponse = Message
+
+export type ProgramActivateProgramData = {
+  id: string
+}
+
+export type ProgramActivateProgramResponse = Message
+
+export type ProgramAssignDirectorData = {
+  id: string
+  requestBody: PersonAssign
+}
+
+export type ProgramAssignDirectorResponse = ProgramPublic
+
+export type ProgramRemoveDirectorData = {
+  id: string
+  userId: string
+}
+
+export type ProgramRemoveDirectorResponse = ProgramPublic
 
 export type RoleReadRolesData = {
   limit?: number
@@ -1222,10 +1467,11 @@ export type RoleClaimsUpdateRoleClaimData = {
 export type RoleClaimsUpdateRoleClaimResponse = RolesClaimsPublic
 
 export type SemesterReadSemestersData = {
+  includeInactive?: boolean
   limit?: number
-  search?: string
+  search?: string | null
   skip?: number
-  sortBy?: string
+  sortBy?: string | null
   sortOrder?: string
 }
 
@@ -1257,6 +1503,24 @@ export type SemesterDeleteSemesterData = {
 }
 
 export type SemesterDeleteSemesterResponse = Message
+
+export type SemesterReadSemesterUsageData = {
+  id: string
+}
+
+export type SemesterReadSemesterUsageResponse = UsagePublic
+
+export type SemesterDeactivateSemesterData = {
+  id: string
+}
+
+export type SemesterDeactivateSemesterResponse = Message
+
+export type SemesterActivateSemesterData = {
+  id: string
+}
+
+export type SemesterActivateSemesterResponse = Message
 
 export type StockReadStockLevelsData = {
   belowPar?: boolean

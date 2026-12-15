@@ -18,12 +18,13 @@ Scope: Faculty see only offerings they're assigned to (`offering_faculty`); Dire
 | `stock:count` (stock counts and adjustments) | | ✓ | ✓ |
 | `prices:write` (supplier prices) | | | ✓ |
 | `master_data:write` (units, pack types, aliases, items, suppliers, categories, locations) | | | ✓ |
-| `academic:write` (programs, semesters, courses, offerings, assign faculty) | | ✓ | ✓ |
+| `academic:write` (semesters; courses and offerings in their programs; assign faculty) | | ✓ | ✓ |
+| `academic:all` (every program: create and edit programs, assign Directors, manage any course or offering) | | | ✓ |
 | `users:manage` (users, roles, role assignments) | | | ✓ |
 | catalog read (items, suppliers, units, courses: every logged-in user) | ✓ | ✓ | ✓ |
 
 Notes:
 - Director is the supervisor role from the roadmap. Purchasing approval, receiving and prices go to Admin.
 - A user can hold several roles (e.g. a Director who also teaches gets Faculty too).
-- Seeded by a data migration (roles plus claims), so every environment matches. Admins can still change role claims on the Role Claims page.
+- Seeded by `core/seed.py` at startup (idempotent; adds missing claims), so every environment matches. Admins can still change role claims on the Role Claims page.
 - Directors are assigned per program (`program_directors`; a program can have several Directors and a Director several programs). Requests a Director creates for a course record the Director as creator, so it's clear who entered them.

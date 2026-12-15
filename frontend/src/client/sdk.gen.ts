@@ -14,6 +14,12 @@ import type {
   CourseReadCourseResponse,
   CourseDeleteCourseData,
   CourseDeleteCourseResponse,
+  CourseReadCourseUsageData,
+  CourseReadCourseUsageResponse,
+  CourseDeactivateCourseData,
+  CourseDeactivateCourseResponse,
+  CourseActivateCourseData,
+  CourseActivateCourseResponse,
   InventoryItemReadInventoryItemsData,
   InventoryItemReadInventoryItemsResponse,
   InventoryItemCreateInventoryItemData,
@@ -26,6 +32,8 @@ import type {
   InventoryItemDeactivateInventoryItemResponse,
   InventoryItemActivateInventoryItemData,
   InventoryItemActivateInventoryItemResponse,
+  InventoryItemUpdateItemLevelsData,
+  InventoryItemUpdateItemLevelsResponse,
   InventoryItemReadItemSupplierItemsData,
   InventoryItemReadItemSupplierItemsResponse,
   InventoryItemCreateSupplierItemData,
@@ -89,6 +97,23 @@ import type {
   LoginResetPasswordResponse,
   LoginRecoverPasswordHtmlContentData,
   LoginRecoverPasswordHtmlContentResponse,
+  OfferingReadOfferingsData,
+  OfferingReadOfferingsResponse,
+  OfferingCreateOfferingData,
+  OfferingCreateOfferingResponse,
+  OfferingReadFacultyOptionsResponse,
+  OfferingReadOfferingData,
+  OfferingReadOfferingResponse,
+  OfferingUpdateOfferingData,
+  OfferingUpdateOfferingResponse,
+  OfferingDeactivateOfferingData,
+  OfferingDeactivateOfferingResponse,
+  OfferingActivateOfferingData,
+  OfferingActivateOfferingResponse,
+  OfferingAssignFacultyData,
+  OfferingAssignFacultyResponse,
+  OfferingRemoveFacultyData,
+  OfferingRemoveFacultyResponse,
   PackTypeReadPackTypesData,
   PackTypeReadPackTypesResponse,
   PackTypeCreatePackTypeData,
@@ -105,6 +130,25 @@ import type {
   PackTypeActivatePackTypeResponse,
   PrivateCreateUserData,
   PrivateCreateUserResponse,
+  ProgramReadProgramsData,
+  ProgramReadProgramsResponse,
+  ProgramCreateProgramData,
+  ProgramCreateProgramResponse,
+  ProgramReadDirectorOptionsResponse,
+  ProgramReadProgramData,
+  ProgramReadProgramResponse,
+  ProgramUpdateProgramData,
+  ProgramUpdateProgramResponse,
+  ProgramReadProgramUsageData,
+  ProgramReadProgramUsageResponse,
+  ProgramDeactivateProgramData,
+  ProgramDeactivateProgramResponse,
+  ProgramActivateProgramData,
+  ProgramActivateProgramResponse,
+  ProgramAssignDirectorData,
+  ProgramAssignDirectorResponse,
+  ProgramRemoveDirectorData,
+  ProgramRemoveDirectorResponse,
   RoleReadRolesData,
   RoleReadRolesResponse,
   RoleCreateRoleData,
@@ -136,6 +180,12 @@ import type {
   SemesterReadSemesterResponse,
   SemesterDeleteSemesterData,
   SemesterDeleteSemesterResponse,
+  SemesterReadSemesterUsageData,
+  SemesterReadSemesterUsageResponse,
+  SemesterDeactivateSemesterData,
+  SemesterDeactivateSemesterResponse,
+  SemesterActivateSemesterData,
+  SemesterActivateSemesterResponse,
   StockReadStockLevelsData,
   StockReadStockLevelsResponse,
   StockSetParLevelData,
@@ -227,11 +277,14 @@ import type {
 export class CourseService {
   /**
    * Read Courses
-   * Retrieve active courses.
+   * Courses are catalog data: every logged-in user can read them.
    * @param data The data for the request.
    * @param data.skip
    * @param data.limit
    * @param data.search
+   * @param data.programId
+   * @param data.level
+   * @param data.includeInactive
    * @param data.sortBy
    * @param data.sortOrder
    * @returns CoursesPublicList Successful Response
@@ -247,6 +300,9 @@ export class CourseService {
         skip: data.skip,
         limit: data.limit,
         search: data.search,
+        program_id: data.programId,
+        level: data.level,
+        include_inactive: data.includeInactive,
         sortBy: data.sortBy,
         sortOrder: data.sortOrder,
       },
@@ -258,7 +314,6 @@ export class CourseService {
 
   /**
    * Create Course
-   * Create a new course.
    * @param data The data for the request.
    * @param data.requestBody
    * @returns CoursesPublic Successful Response
@@ -280,7 +335,6 @@ export class CourseService {
 
   /**
    * Update Course
-   * Update a course.
    * @param data The data for the request.
    * @param data.id
    * @param data.requestBody
@@ -306,7 +360,6 @@ export class CourseService {
 
   /**
    * Read Course
-   * Get course by ID.
    * @param data The data for the request.
    * @param data.id
    * @returns CoursesPublic Successful Response
@@ -329,7 +382,7 @@ export class CourseService {
 
   /**
    * Delete Course
-   * Delete a course (soft delete by setting is_active to False).
+   * Soft delete (same as deactivate). Kept for older clients.
    * @param data The data for the request.
    * @param data.id
    * @returns Message Successful Response
@@ -341,6 +394,72 @@ export class CourseService {
     return __request(OpenAPI, {
       method: "DELETE",
       url: "/api/v1/courses/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Course Usage
+   * @param data The data for the request.
+   * @param data.id
+   * @returns UsagePublic Successful Response
+   * @throws ApiError
+   */
+  public static readCourseUsage(
+    data: CourseReadCourseUsageData,
+  ): CancelablePromise<CourseReadCourseUsageResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/courses/{id}/usage",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Deactivate Course
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deactivateCourse(
+    data: CourseDeactivateCourseData,
+  ): CancelablePromise<CourseDeactivateCourseResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/courses/{id}/deactivate",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Activate Course
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static activateCourse(
+    data: CourseActivateCourseData,
+  ): CancelablePromise<CourseActivateCourseResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/courses/{id}/activate",
       path: {
         id: data.id,
       },
@@ -492,6 +611,33 @@ export class InventoryItemService {
       path: {
         id: data.id,
       },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Item Levels
+   * Set the course levels allowed to order this item (Cuisine "levels allowed").
+   * An empty list means every level.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns InventoryItemPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateItemLevels(
+    data: InventoryItemUpdateItemLevelsData,
+  ): CancelablePromise<InventoryItemUpdateItemLevelsResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/inventory-items/{id}/levels",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
       errors: {
         422: "Validation Error",
       },
@@ -1279,6 +1425,227 @@ export class LoginService {
   }
 }
 
+export class OfferingService {
+  /**
+   * Read Offerings
+   * Offerings the user may see: Admin all, Directors their programs, Faculty their own.
+   * `mine=true` keeps only offerings the user teaches.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @param data.search
+   * @param data.semesterId
+   * @param data.programId
+   * @param data.courseId
+   * @param data.locationId
+   * @param data.mine
+   * @param data.includeInactive
+   * @param data.sortBy
+   * @param data.sortOrder
+   * @returns CourseOfferingsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readOfferings(
+    data: OfferingReadOfferingsData = {},
+  ): CancelablePromise<OfferingReadOfferingsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/offerings/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+        search: data.search,
+        semester_id: data.semesterId,
+        program_id: data.programId,
+        course_id: data.courseId,
+        location_id: data.locationId,
+        mine: data.mine,
+        include_inactive: data.includeInactive,
+        sortBy: data.sortBy,
+        sortOrder: data.sortOrder,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Offering
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns CourseOfferingPublic Successful Response
+   * @throws ApiError
+   */
+  public static createOffering(
+    data: OfferingCreateOfferingData,
+  ): CancelablePromise<OfferingCreateOfferingResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/offerings/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Faculty Options
+   * Active users holding the Faculty role, for the assign picker.
+   * @returns PersonRef Successful Response
+   * @throws ApiError
+   */
+  public static readFacultyOptions(): CancelablePromise<OfferingReadFacultyOptionsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/offerings/faculty-options",
+    })
+  }
+
+  /**
+   * Read Offering
+   * @param data The data for the request.
+   * @param data.id
+   * @returns CourseOfferingPublic Successful Response
+   * @throws ApiError
+   */
+  public static readOffering(
+    data: OfferingReadOfferingData,
+  ): CancelablePromise<OfferingReadOfferingResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/offerings/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Offering
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns CourseOfferingPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateOffering(
+    data: OfferingUpdateOfferingData,
+  ): CancelablePromise<OfferingUpdateOfferingResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/offerings/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Deactivate Offering
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deactivateOffering(
+    data: OfferingDeactivateOfferingData,
+  ): CancelablePromise<OfferingDeactivateOfferingResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/offerings/{id}/deactivate",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Activate Offering
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static activateOffering(
+    data: OfferingActivateOfferingData,
+  ): CancelablePromise<OfferingActivateOfferingResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/offerings/{id}/activate",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Assign Faculty
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns CourseOfferingPublic Successful Response
+   * @throws ApiError
+   */
+  public static assignFaculty(
+    data: OfferingAssignFacultyData,
+  ): CancelablePromise<OfferingAssignFacultyResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/offerings/{id}/faculty",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Remove Faculty
+   * Soft delete: the link is deactivated, so the history stays.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.userId
+   * @returns CourseOfferingPublic Successful Response
+   * @throws ApiError
+   */
+  public static removeFaculty(
+    data: OfferingRemoveFacultyData,
+  ): CancelablePromise<OfferingRemoveFacultyResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/offerings/{id}/faculty/{user_id}",
+      path: {
+        id: data.id,
+        user_id: data.userId,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
 export class PackTypeService {
   /**
    * Read Pack Types
@@ -1464,6 +1831,237 @@ export class PrivateService {
       url: "/api/v1/private/users/",
       body: data.requestBody,
       mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
+export class ProgramService {
+  /**
+   * Read Programs
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @param data.search
+   * @param data.includeInactive
+   * @param data.sortBy
+   * @param data.sortOrder
+   * @returns ProgramsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readPrograms(
+    data: ProgramReadProgramsData = {},
+  ): CancelablePromise<ProgramReadProgramsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/programs/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+        search: data.search,
+        include_inactive: data.includeInactive,
+        sortBy: data.sortBy,
+        sortOrder: data.sortOrder,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Program
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns ProgramPublic Successful Response
+   * @throws ApiError
+   */
+  public static createProgram(
+    data: ProgramCreateProgramData,
+  ): CancelablePromise<ProgramCreateProgramResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/programs/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Director Options
+   * Active users holding the Director role, for the assign picker.
+   * @returns PersonRef Successful Response
+   * @throws ApiError
+   */
+  public static readDirectorOptions(): CancelablePromise<ProgramReadDirectorOptionsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/programs/director-options",
+    })
+  }
+
+  /**
+   * Read Program
+   * @param data The data for the request.
+   * @param data.id
+   * @returns ProgramPublic Successful Response
+   * @throws ApiError
+   */
+  public static readProgram(
+    data: ProgramReadProgramData,
+  ): CancelablePromise<ProgramReadProgramResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/programs/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Program
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns ProgramPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateProgram(
+    data: ProgramUpdateProgramData,
+  ): CancelablePromise<ProgramUpdateProgramResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/programs/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Program Usage
+   * @param data The data for the request.
+   * @param data.id
+   * @returns UsagePublic Successful Response
+   * @throws ApiError
+   */
+  public static readProgramUsage(
+    data: ProgramReadProgramUsageData,
+  ): CancelablePromise<ProgramReadProgramUsageResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/programs/{id}/usage",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Deactivate Program
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deactivateProgram(
+    data: ProgramDeactivateProgramData,
+  ): CancelablePromise<ProgramDeactivateProgramResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/programs/{id}/deactivate",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Activate Program
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static activateProgram(
+    data: ProgramActivateProgramData,
+  ): CancelablePromise<ProgramActivateProgramResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/programs/{id}/activate",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Assign Director
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns ProgramPublic Successful Response
+   * @throws ApiError
+   */
+  public static assignDirector(
+    data: ProgramAssignDirectorData,
+  ): CancelablePromise<ProgramAssignDirectorResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/programs/{id}/directors",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Remove Director
+   * Soft delete: the link is deactivated, so the history stays.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.userId
+   * @returns ProgramPublic Successful Response
+   * @throws ApiError
+   */
+  public static removeDirector(
+    data: ProgramRemoveDirectorData,
+  ): CancelablePromise<ProgramRemoveDirectorResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/programs/{id}/directors/{user_id}",
+      path: {
+        id: data.id,
+        user_id: data.userId,
+      },
       errors: {
         422: "Validation Error",
       },
@@ -1734,11 +2332,11 @@ export class RoleClaimsService {
 export class SemesterService {
   /**
    * Read Semesters
-   * Retrieve semesters.
    * @param data The data for the request.
    * @param data.skip
    * @param data.limit
    * @param data.search
+   * @param data.includeInactive
    * @param data.sortBy
    * @param data.sortOrder
    * @returns SemestersPublicList Successful Response
@@ -1754,6 +2352,7 @@ export class SemesterService {
         skip: data.skip,
         limit: data.limit,
         search: data.search,
+        include_inactive: data.includeInactive,
         sortBy: data.sortBy,
         sortOrder: data.sortOrder,
       },
@@ -1765,7 +2364,6 @@ export class SemesterService {
 
   /**
    * Create Semester
-   * Create a new semester.
    * @param data The data for the request.
    * @param data.requestBody
    * @returns SemestersPublic Successful Response
@@ -1787,7 +2385,7 @@ export class SemesterService {
 
   /**
    * Get Current Semester
-   * Get the current active semester based on the current date.
+   * The active semester that contains today.
    * @returns SemestersPublic Successful Response
    * @throws ApiError
    */
@@ -1800,7 +2398,6 @@ export class SemesterService {
 
   /**
    * Update Semester
-   * Update a semester.
    * @param data The data for the request.
    * @param data.id
    * @param data.requestBody
@@ -1826,7 +2423,6 @@ export class SemesterService {
 
   /**
    * Read Semester
-   * Get semester by ID.
    * @param data The data for the request.
    * @param data.id
    * @returns SemestersPublic Successful Response
@@ -1849,7 +2445,7 @@ export class SemesterService {
 
   /**
    * Delete Semester
-   * Delete a semester (soft delete by setting is_active to False).
+   * Soft delete (same as deactivate). Kept for older clients.
    * @param data The data for the request.
    * @param data.id
    * @returns Message Successful Response
@@ -1861,6 +2457,72 @@ export class SemesterService {
     return __request(OpenAPI, {
       method: "DELETE",
       url: "/api/v1/semesters/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Semester Usage
+   * @param data The data for the request.
+   * @param data.id
+   * @returns UsagePublic Successful Response
+   * @throws ApiError
+   */
+  public static readSemesterUsage(
+    data: SemesterReadSemesterUsageData,
+  ): CancelablePromise<SemesterReadSemesterUsageResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/semesters/{id}/usage",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Deactivate Semester
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deactivateSemester(
+    data: SemesterDeactivateSemesterData,
+  ): CancelablePromise<SemesterDeactivateSemesterResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/semesters/{id}/deactivate",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Activate Semester
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static activateSemester(
+    data: SemesterActivateSemesterData,
+  ): CancelablePromise<SemesterActivateSemesterResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/semesters/{id}/activate",
       path: {
         id: data.id,
       },
