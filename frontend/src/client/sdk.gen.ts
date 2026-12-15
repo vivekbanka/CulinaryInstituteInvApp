@@ -149,6 +149,24 @@ import type {
   ProgramAssignDirectorResponse,
   ProgramRemoveDirectorData,
   ProgramRemoveDirectorResponse,
+  RecipeReadRecipesData,
+  RecipeReadRecipesResponse,
+  RecipeCreateRecipeData,
+  RecipeCreateRecipeResponse,
+  RecipeReadRecipeData,
+  RecipeReadRecipeResponse,
+  RecipeUpdateRecipeData,
+  RecipeUpdateRecipeResponse,
+  RecipeCopyRecipeData,
+  RecipeCopyRecipeResponse,
+  RecipeDeactivateRecipeData,
+  RecipeDeactivateRecipeResponse,
+  RecipeActivateRecipeData,
+  RecipeActivateRecipeResponse,
+  RecipeReplaceIngredientsData,
+  RecipeReplaceIngredientsResponse,
+  RecipeReadRecipeTotalsData,
+  RecipeReadRecipeTotalsResponse,
   RoleReadRolesData,
   RoleReadRolesResponse,
   RoleCreateRoleData,
@@ -2061,6 +2079,240 @@ export class ProgramService {
       path: {
         id: data.id,
         user_id: data.userId,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
+export class RecipeService {
+  /**
+   * Read Recipes
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @param data.search
+   * @param data.programId
+   * @param data.mine
+   * @param data.includeInactive
+   * @param data.sortBy
+   * @param data.sortOrder
+   * @returns RecipesPublic Successful Response
+   * @throws ApiError
+   */
+  public static readRecipes(
+    data: RecipeReadRecipesData = {},
+  ): CancelablePromise<RecipeReadRecipesResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/recipes/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+        search: data.search,
+        program_id: data.programId,
+        mine: data.mine,
+        include_inactive: data.includeInactive,
+        sortBy: data.sortBy,
+        sortOrder: data.sortOrder,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Recipe
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns RecipeDetailPublic Successful Response
+   * @throws ApiError
+   */
+  public static createRecipe(
+    data: RecipeCreateRecipeData,
+  ): CancelablePromise<RecipeCreateRecipeResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/recipes/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Recipe
+   * @param data The data for the request.
+   * @param data.id
+   * @returns RecipeDetailPublic Successful Response
+   * @throws ApiError
+   */
+  public static readRecipe(
+    data: RecipeReadRecipeData,
+  ): CancelablePromise<RecipeReadRecipeResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/recipes/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Recipe
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns RecipeDetailPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateRecipe(
+    data: RecipeUpdateRecipeData,
+  ): CancelablePromise<RecipeUpdateRecipeResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/recipes/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Copy Recipe
+   * Anyone who can author recipes may copy any recipe; the copy is theirs.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns RecipeDetailPublic Successful Response
+   * @throws ApiError
+   */
+  public static copyRecipe(
+    data: RecipeCopyRecipeData,
+  ): CancelablePromise<RecipeCopyRecipeResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/recipes/{id}/copy",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Deactivate Recipe
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deactivateRecipe(
+    data: RecipeDeactivateRecipeData,
+  ): CancelablePromise<RecipeDeactivateRecipeResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/recipes/{id}/deactivate",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Activate Recipe
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static activateRecipe(
+    data: RecipeActivateRecipeData,
+  ): CancelablePromise<RecipeActivateRecipeResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/recipes/{id}/activate",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Replace Ingredients
+   * Save the whole ingredient grid in one transaction.
+   *
+   * Rows with an `id` update that line, rows without one are added, and active
+   * lines missing from the list are deactivated (kept for history). Row order
+   * becomes `sort_order`.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns RecipeDetailPublic Successful Response
+   * @throws ApiError
+   */
+  public static replaceIngredients(
+    data: RecipeReplaceIngredientsData,
+  ): CancelablePromise<RecipeReplaceIngredientsResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/recipes/{id}/ingredients",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Recipe Totals
+   * What the recipe needs for N students, per item in base units, with the
+   * priority-1 pack and packs to order (no stock or prices: a preview only).
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.students
+   * @returns RecipeTotalsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readRecipeTotals(
+    data: RecipeReadRecipeTotalsData,
+  ): CancelablePromise<RecipeReadRecipeTotalsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/recipes/{id}/totals",
+      path: {
+        id: data.id,
+      },
+      query: {
+        students: data.students,
       },
       errors: {
         422: "Validation Error",

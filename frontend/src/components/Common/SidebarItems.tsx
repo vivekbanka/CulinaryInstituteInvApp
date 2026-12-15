@@ -23,6 +23,7 @@ import {
   FiUsers,
 } from "react-icons/fi"
 import type { IconType } from "react-icons/lib"
+import { PiChefHat } from "react-icons/pi"
 import { TbRulerMeasure } from "react-icons/tb"
 
 import type { UserPublic } from "@/client"
@@ -78,6 +79,9 @@ function useNavGroups(): Group[] {
     { icon: FiCalendar, title: "Semesters", path: "/semesters" },
     { icon: FiBook, title: "Courses", path: "/courses" },
     { icon: FiBookOpen, title: "Offerings", path: "/offerings" },
+    ...(can("recipes:read")
+      ? [{ icon: PiChefHat, title: "Recipes", path: "/recipes" }]
+      : []),
   ]
   const inventory: Item[] = [
     { icon: FiBox, title: "Inventory Items", path: "/inventory" },

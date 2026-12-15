@@ -38,6 +38,8 @@ import { Route as LayoutInventoryImport } from './routes/_layout/inventory'
 import { Route as LayoutCoursesImport } from './routes/_layout/courses'
 import { Route as LayoutCategoryImport } from './routes/_layout/category'
 import { Route as LayoutAdminImport } from './routes/_layout/admin'
+import { Route as LayoutRecipesIndexImport } from './routes/_layout/recipes.index'
+import { Route as LayoutRecipesRecipeIdImport } from './routes/_layout/recipes.$recipeId'
 
 // Create/Update Routes
 
@@ -176,6 +178,16 @@ const LayoutAdminRoute = LayoutAdminImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 
+const LayoutRecipesIndexRoute = LayoutRecipesIndexImport.update({
+  path: '/recipes/',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
+const LayoutRecipesRecipeIdRoute = LayoutRecipesRecipeIdImport.update({
+  path: '/recipes/$recipeId',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
 // Populate the FileRoutesByPath interface
 
 declare module '@tanstack/react-router' {
@@ -288,6 +300,14 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutIndexImport
       parentRoute: typeof LayoutImport
     }
+    '/_layout/recipes/$recipeId': {
+      preLoaderRoute: typeof LayoutRecipesRecipeIdImport
+      parentRoute: typeof LayoutImport
+    }
+    '/_layout/recipes/': {
+      preLoaderRoute: typeof LayoutRecipesIndexImport
+      parentRoute: typeof LayoutImport
+    }
   }
 }
 
@@ -317,6 +337,8 @@ export const routeTree = rootRoute.addChildren([
     LayoutUnitsRoute,
     LayoutUserroleRoute,
     LayoutIndexRoute,
+    LayoutRecipesRecipeIdRoute,
+    LayoutRecipesIndexRoute,
   ]),
   LoginRoute,
   RecoverPasswordRoute,
