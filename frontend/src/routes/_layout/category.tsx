@@ -268,7 +268,7 @@ function Category() {
   return (
     <Container maxW="full">
       <Heading size="lg" pt={12}>
-        Category Management
+        Item Categories
       </Heading>
       <AddCategory />
       <CategoryTable />

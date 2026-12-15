@@ -13,6 +13,8 @@ from app.models import (
     StockCountLine,
     StockLevel,
     StockTransaction,
+    StockTransfer,
+    StockTransferLine,
     StockTxnType,
     _now,
 )
@@ -125,3 +127,60 @@ def record_stock_count(
         )
         adjusted += 1
     return count, adjusted, unchanged
+
+
+def transfer_stock(
+    session: Session,
+    *,
+    from_location_id: uuid.UUID,
+    to_location_id: uuid.UUID,
+    lines: list[tuple[uuid.UUID, Decimal]],
+    user_id: uuid.UUID | None,
+    note: str | None = None,
+) -> StockTransfer:
+    """Move stock between locations: transfer_out at the source and transfer_in at
+    the destination for each line, in the caller's transaction. Refused if the source
+    doesn't have enough on hand."""
+    if from_location_id == to_location_id:
+        raise StockError("Choose two different locations")
+    item_ids = [item_id for item_id, _ in lines]
+    if not lines:
+        raise StockError("Add at least one item")
+    if len(item_ids) != len(set(item_ids)):
+        raise StockError("Each item can appear only once in a transfer")
+    transfer = StockTransfer(
+        from_location_id=from_location_id,
+        to_location_id=to_location_id,
+        note=note,
+        created_by_id=user_id,
+        updated_by_id=user_id,
+    )
+    session.add(transfer)
+    session.flush()
+    # Lock in a fixed order so two transfers in opposite directions can't deadlock.
+    for item_id, qty in sorted(lines, key=lambda x: str(x[0])):
+        qty = Decimal(qty)
+        if qty <= 0:
+            raise StockError("Quantities must be above zero")
+        session.add(
+            StockTransferLine(transfer_id=transfer.id, item_id=item_id, qty=qty)
+        )
+        for location_id, signed, kind in sorted(
+            [
+                (from_location_id, -qty, StockTxnType.transfer_out),
+                (to_location_id, qty, StockTxnType.transfer_in),
+            ],
+            key=lambda x: str(x[0]),
+        ):
+            post_transaction(
+                session,
+                item_id=item_id,
+                location_id=location_id,
+                qty=signed,
+                txn_type=kind,
+                user_id=user_id,
+                ref_type="stock_transfer",
+                ref_id=transfer.id,
+                note=note,
+            )
+    return transfer

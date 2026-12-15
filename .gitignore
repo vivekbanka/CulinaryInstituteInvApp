@@ -169,3 +169,7 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+# Legacy order workbooks for the import (contain prices)
+backend/data/import/*
+!backend/data/import/README.md

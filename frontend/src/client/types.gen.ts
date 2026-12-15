@@ -35,6 +35,52 @@ export type ConsolidateIn = {
   week_no: number
 }
 
+export type ConsumptionList = {
+  data: Array<ConsumptionRow>
+  count: number
+}
+
+export type ConsumptionResult = {
+  requests_consumed: number
+  transactions: number
+  shortfall_lines: number
+}
+
+export type ConsumptionRow = {
+  request_id: string
+  program_name: string
+  course_name: string
+  course_level: number | null
+  location_name: string
+  semester_name: string
+  week_no: number
+  week_ends: string
+  order_status: OrderStatus | null
+  state: string
+  consumed_at?: string | null
+  required_lines?: number
+  shortfall_lines?: number
+}
+
+export type CostReport = {
+  semester_id: string
+  rows: Array<CostRow>
+  total: string
+}
+
+/**
+ * Order cost for one week, program, course level and location (packs × price;
+ * a line shared by several levels is split by requested quantity).
+ */
+export type CostRow = {
+  week_no: number
+  program_id: string
+  program_name: string
+  level: number | null
+  location_name: string
+  cost: string
+}
+
 export type CourseOfferingCreate = {
   semester_id: string
   course_id: string
@@ -205,25 +251,8 @@ export type ItemCategoryUpdate = {
   item_category_isactive?: boolean | null
 }
 
-export type ItemCreate = {
-  title: string
-  description?: string | null
-}
-
 export type ItemLevelsUpdate = {
   levels?: Array<number>
-}
-
-export type ItemPublic = {
-  title: string
-  description?: string | null
-  id: string
-  owner_id: string
-}
-
-export type ItemsPublic = {
-  data: Array<ItemPublic>
-  count: number
 }
 
 /**
@@ -286,11 +315,6 @@ export type ItemSubCategoryWithCategory = {
   created_by_id: string
   updated_by_id?: string | null
   category?: ItemCategoryPublic | null
-}
-
-export type ItemUpdate = {
-  title?: string | null
-  description?: string | null
 }
 
 export type LineAdjustIn = {
@@ -561,6 +585,18 @@ export type PersonRef = {
   email: string
 }
 
+export type PriceChange = {
+  supplier_item_id: string
+  item_code: string
+  item_name: string
+  supplier_name: string
+  pack_label: string | null
+  old_price: string
+  new_price: string
+  change_pct: string
+  effective_from: string
+}
+
 export type PrivateUserCreate = {
   email: string
   password: string
@@ -594,6 +630,86 @@ export type ProgramUpdate = {
   code?: string | null
   name?: string | null
   description?: string | null
+}
+
+export type PurchaseOrderDetail = {
+  id: string
+  number: number
+  supplier_id: string
+  supplier_name: string
+  supplier_code: string | null
+  semester_id: string
+  semester_name: string
+  week_no: number
+  status: PurchaseOrderStatus
+  expected_date: string | null
+  sent_at: string | null
+  note: string | null
+  created_at: string
+  line_count: number
+  total_cost: string
+  fully_received: boolean
+  lines?: Array<PurchaseOrderLinePublic>
+  supplier_email?: string | null
+  supplier_phone?: string | null
+  supplier_contact?: string | null
+}
+
+export type PurchaseOrderGenerateIn = {
+  semester_id: string
+  week_no: number
+}
+
+export type PurchaseOrderGenerateResult = {
+  purchase_orders: Array<PurchaseOrderPublic>
+  lines_assigned: number
+  lines_without_supplier: number
+}
+
+export type PurchaseOrderLinePublic = {
+  order_line_id: string
+  order_id: string
+  program_name: string
+  item_code: string
+  item_name: string
+  location_name: string
+  supplier_sku: string | null
+  pack_label: string | null
+  packs: string
+  received_packs: string
+  unit_price: string | null
+  line_cost: string | null
+}
+
+export type PurchaseOrderPublic = {
+  id: string
+  number: number
+  supplier_id: string
+  supplier_name: string
+  supplier_code: string | null
+  semester_id: string
+  semester_name: string
+  week_no: number
+  status: PurchaseOrderStatus
+  expected_date: string | null
+  sent_at: string | null
+  note: string | null
+  created_at: string
+  line_count: number
+  total_cost: string
+  fully_received: boolean
+}
+
+export type PurchaseOrdersPublic = {
+  data: Array<PurchaseOrderPublic>
+  count: number
+}
+
+export type PurchaseOrderStatus = "draft" | "sent" | "cancelled"
+
+export type PurchaseOrderUpdate = {
+  expected_date?: string | null
+  note?: string | null
 }
 
 export type ReceiveIn = {
@@ -943,6 +1059,41 @@ export type StockTransactionsPublic = {
   count: number
 }
 
+export type StockTransferIn = {
+  from_location_id: string
+  to_location_id: string
+  note?: string | null
+  lines: Array<StockTransferLineIn>
+}
+
+export type StockTransferLineIn = {
+  item_id: string
+  qty: number | string
+}
+
+export type StockTransferLinePublic = {
+  item_id: string
+  item_code: string
+  item_name: string
+  base_unit_code: string
+  qty: string
+}
+
+export type StockTransferPublic = {
+  id: string
+  from_location_name: string
+  to_location_name: string
+  note: string | null
+  created_at: string
+  created_by?: PersonRef | null
+  lines?: Array<StockTransferLinePublic>
+}
+
+export type StockTransfersPublic = {
+  data: Array<StockTransferPublic>
+  count: number
+}
+
 export type StockTxnType =
   | "opening"
   | "receive"
@@ -1237,6 +1388,23 @@ export type ValidationError = {
   type: string
 }
 
+export type ConsumptionReadConsumptionData = {
+  limit?: number
+  semesterId?: string | null
+  skip?: number
+  state?: string | null
+}
+
+export type ConsumptionReadConsumptionResponse = ConsumptionList
+
+export type ConsumptionRunConsumptionResponse = ConsumptionResult
+
+export type ConsumptionConsumeOneData = {
+  requestId: string
+}
+
+export type ConsumptionConsumeOneResponse = ConsumptionResult
+
 export type CourseReadCoursesData = {
   includeInactive?: boolean
   level?: number | null
@@ -1292,6 +1460,20 @@ export type CourseActivateCourseData = {
 }
 
 export type CourseActivateCourseResponse = Message
+
+export type DashboardReadCostsData = {
+  programId?: string | null
+  semesterId: string
+}
+
+export type DashboardReadCostsResponse = CostReport
+
+export type DashboardReadPriceChangesData = {
+  days?: number
+  limit?: number
+}
+
+export type DashboardReadPriceChangesResponse = Array<PriceChange>
 
 export type InventoryItemReadInventoryItemsData = {
   includeInactive?: boolean
@@ -1418,38 +1600,6 @@ export type ItemCategoryDeleteItemData = {
 }
 
 export type ItemCategoryDeleteItemResponse = Message
-
-export type ItemsReadItemsData = {
-  limit?: number
-  skip?: number
-}
-
-export type ItemsReadItemsResponse = ItemsPublic
-
-export type ItemsCreateItemData = {
-  requestBody: ItemCreate
-}
-
-export type ItemsCreateItemResponse = ItemPublic
-
-export type ItemsReadItemData = {
-  id: string
-}
-
-export type ItemsReadItemResponse = ItemPublic
-
-export type ItemsUpdateItemData = {
-  id: string
-  requestBody: ItemUpdate
-}
-
-export type ItemsUpdateItemResponse = ItemPublic
-
-export type ItemsDeleteItemData = {
-  id: string
-}
-
-export type ItemsDeleteItemResponse = Message
 
 export type ItemSubCategoryReadItemSubcategoriesData = {
   limit?: number
@@ -1914,6 +2064,56 @@ export type ProgramRemoveDirectorData = {
 
 export type ProgramRemoveDirectorResponse = ProgramPublic
 
+export type PurchaseOrderReadPurchaseOrdersData = {
+  includeCancelled?: boolean
+  limit?: number
+  semesterId?: string | null
+  skip?: number
+  status?: PurchaseOrderStatus | null
+  supplierId?: string | null
+  weekNo?: number | null
+}
+
+export type PurchaseOrderReadPurchaseOrdersResponse = PurchaseOrdersPublic
+
+export type PurchaseOrderGeneratePurchaseOrdersData = {
+  requestBody: PurchaseOrderGenerateIn
+}
+
+export type PurchaseOrderGeneratePurchaseOrdersResponse =
+  PurchaseOrderGenerateResult
+
+export type PurchaseOrderReadPurchaseOrderData = {
+  id: string
+}
+
+export type PurchaseOrderReadPurchaseOrderResponse = PurchaseOrderDetail
+
+export type PurchaseOrderUpdatePurchaseOrderData = {
+  id: string
+  requestBody: PurchaseOrderUpdate
+}
+
+export type PurchaseOrderUpdatePurchaseOrderResponse = PurchaseOrderDetail
+
+export type PurchaseOrderSendPurchaseOrderData = {
+  id: string
+}
+
+export type PurchaseOrderSendPurchaseOrderResponse = PurchaseOrderDetail
+
+export type PurchaseOrderCancelPurchaseOrderData = {
+  id: string
+}
+
+export type PurchaseOrderCancelPurchaseOrderResponse = PurchaseOrderDetail
+
+export type PurchaseOrderExportPurchaseOrderData = {
+  id: string
+}
+
+export type PurchaseOrderExportPurchaseOrderResponse = unknown
+
 export type RecipeReadRecipesData = {
   includeInactive?: boolean
   limit?: number
@@ -2148,6 +2348,20 @@ export type StockCreateStockCountData = {
 }
 
 export type StockCreateStockCountResponse = StockCountResult
+
+export type StockReadTransfersData = {
+  limit?: number
+  locationId?: string | null
+  skip?: number
+}
+
+export type StockReadTransfersResponse = StockTransfersPublic
+
+export type StockCreateTransferData = {
+  requestBody: StockTransferIn
+}
+
+export type StockCreateTransferResponse = StockTransferPublic
 
 export type SupplierReadSuppliersData = {
   limit?: number

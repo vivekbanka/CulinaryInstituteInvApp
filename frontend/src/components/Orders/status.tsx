@@ -1,6 +1,6 @@
 import { Badge } from "@chakra-ui/react"
 
-import type { OrderStatus, RequestStatus } from "@/client"
+import type { OrderStatus, PurchaseOrderStatus, RequestStatus } from "@/client"
 
 const REQUEST: Record<RequestStatus, { label: string; palette: string }> = {
   draft: { label: "Draft", palette: "gray" },
@@ -38,3 +38,21 @@ export const money = (v?: string | number | null) =>
         style: "currency",
         currency: "USD",
       })
+
+const PO: Record<PurchaseOrderStatus, { label: string; palette: string }> = {
+  draft: { label: "Draft", palette: "gray" },
+  sent: { label: "Sent", palette: "brand" },
+  cancelled: { label: "Cancelled", palette: "gray" },
+}
+
+export function PurchaseOrderStatusBadge({
+  status,
+  received,
+}: { status: PurchaseOrderStatus; received?: boolean }) {
+  if (status === "sent" && received)
+    return <Badge colorPalette="sage">Received</Badge>
+  const s = PO[status]
+  return <Badge colorPalette={s.palette}>{s.label}</Badge>
+}
+
+export const poNumber = (n: number) => `PO-${n}`

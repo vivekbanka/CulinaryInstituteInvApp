@@ -4,6 +4,11 @@ import type { CancelablePromise } from "./core/CancelablePromise"
 import { OpenAPI } from "./core/OpenAPI"
 import { request as __request } from "./core/request"
 import type {
+  ConsumptionReadConsumptionData,
+  ConsumptionReadConsumptionResponse,
+  ConsumptionRunConsumptionResponse,
+  ConsumptionConsumeOneData,
+  ConsumptionConsumeOneResponse,
   CourseReadCoursesData,
   CourseReadCoursesResponse,
   CourseCreateCourseData,
@@ -20,6 +25,10 @@ import type {
   CourseDeactivateCourseResponse,
   CourseActivateCourseData,
   CourseActivateCourseResponse,
+  DashboardReadCostsData,
+  DashboardReadCostsResponse,
+  DashboardReadPriceChangesData,
+  DashboardReadPriceChangesResponse,
   InventoryItemReadInventoryItemsData,
   InventoryItemReadInventoryItemsResponse,
   InventoryItemCreateInventoryItemData,
@@ -56,16 +65,6 @@ import type {
   ItemCategoryUpdateItemCatergoryResponse,
   ItemCategoryDeleteItemData,
   ItemCategoryDeleteItemResponse,
-  ItemsReadItemsData,
-  ItemsReadItemsResponse,
-  ItemsCreateItemData,
-  ItemsCreateItemResponse,
-  ItemsReadItemData,
-  ItemsReadItemResponse,
-  ItemsUpdateItemData,
-  ItemsUpdateItemResponse,
-  ItemsDeleteItemData,
-  ItemsDeleteItemResponse,
   ItemSubCategoryReadItemSubcategoriesData,
   ItemSubCategoryReadItemSubcategoriesResponse,
   ItemSubCategoryCreateItemSubcategoryData,
@@ -199,6 +198,20 @@ import type {
   ProgramAssignDirectorResponse,
   ProgramRemoveDirectorData,
   ProgramRemoveDirectorResponse,
+  PurchaseOrderReadPurchaseOrdersData,
+  PurchaseOrderReadPurchaseOrdersResponse,
+  PurchaseOrderGeneratePurchaseOrdersData,
+  PurchaseOrderGeneratePurchaseOrdersResponse,
+  PurchaseOrderReadPurchaseOrderData,
+  PurchaseOrderReadPurchaseOrderResponse,
+  PurchaseOrderUpdatePurchaseOrderData,
+  PurchaseOrderUpdatePurchaseOrderResponse,
+  PurchaseOrderSendPurchaseOrderData,
+  PurchaseOrderSendPurchaseOrderResponse,
+  PurchaseOrderCancelPurchaseOrderData,
+  PurchaseOrderCancelPurchaseOrderResponse,
+  PurchaseOrderExportPurchaseOrderData,
+  PurchaseOrderExportPurchaseOrderResponse,
   RecipeReadRecipesData,
   RecipeReadRecipesResponse,
   RecipeCreateRecipeData,
@@ -264,6 +277,10 @@ import type {
   StockCreateAdjustmentResponse,
   StockCreateStockCountData,
   StockCreateStockCountResponse,
+  StockReadTransfersData,
+  StockReadTransfersResponse,
+  StockCreateTransferData,
+  StockCreateTransferResponse,
   SupplierReadSuppliersData,
   SupplierReadSuppliersResponse,
   SupplierCreateSupplierData,
@@ -341,6 +358,74 @@ import type {
   UtilsTestEmailResponse,
   UtilsHealthCheckResponse,
 } from "./types.gen"
+
+export class ConsumptionService {
+  /**
+   * Read Consumption
+   * Requests on placed orders and where they stand: upcoming (week not over),
+   * waiting_delivery (order not received), due, or consumed (with shortfalls).
+   * @param data The data for the request.
+   * @param data.semesterId
+   * @param data.state
+   * @param data.skip
+   * @param data.limit
+   * @returns ConsumptionList Successful Response
+   * @throws ApiError
+   */
+  public static readConsumption(
+    data: ConsumptionReadConsumptionData = {},
+  ): CancelablePromise<ConsumptionReadConsumptionResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/consumption/",
+      query: {
+        semester_id: data.semesterId,
+        state: data.state,
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Run Consumption
+   * Consume every due request now (the same as the scheduled job).
+   * @returns ConsumptionResult Successful Response
+   * @throws ApiError
+   */
+  public static runConsumption(): CancelablePromise<ConsumptionRunConsumptionResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/consumption/run",
+    })
+  }
+
+  /**
+   * Consume One
+   * Consume one request now, e.g. a class that ran before the week ended.
+   * @param data The data for the request.
+   * @param data.requestId
+   * @returns ConsumptionResult Successful Response
+   * @throws ApiError
+   */
+  public static consumeOne(
+    data: ConsumptionConsumeOneData,
+  ): CancelablePromise<ConsumptionConsumeOneResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/consumption/requests/{request_id}",
+      path: {
+        request_id: data.requestId,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
 
 export class CourseService {
   /**
@@ -530,6 +615,60 @@ export class CourseService {
       url: "/api/v1/courses/{id}/activate",
       path: {
         id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
+export class DashboardService {
+  /**
+   * Read Costs
+   * Order cost (packs × price frozen on the order) of every order that isn't
+   * cancelled, per week, program, course level and location.
+   * @param data The data for the request.
+   * @param data.semesterId
+   * @param data.programId
+   * @returns CostReport Successful Response
+   * @throws ApiError
+   */
+  public static readCosts(
+    data: DashboardReadCostsData,
+  ): CancelablePromise<DashboardReadCostsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/dashboard/costs",
+      query: {
+        semester_id: data.semesterId,
+        program_id: data.programId,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Price Changes
+   * Price changes that took effect in the last `days` days, biggest change first:
+   * each supplier item's price in effect today compared with the one before it.
+   * @param data The data for the request.
+   * @param data.days
+   * @param data.limit
+   * @returns PriceChange Successful Response
+   * @throws ApiError
+   */
+  public static readPriceChanges(
+    data: DashboardReadPriceChangesData = {},
+  ): CancelablePromise<DashboardReadPriceChangesResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/dashboard/price-changes",
+      query: {
+        days: data.days,
+        limit: data.limit,
       },
       errors: {
         422: "Validation Error",
@@ -976,127 +1115,6 @@ export class ItemCategoryService {
     return __request(OpenAPI, {
       method: "DELETE",
       url: "/api/v1/itemsCategory/{id}",
-      path: {
-        id: data.id,
-      },
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-}
-
-export class ItemsService {
-  /**
-   * Read Items
-   * Retrieve items.
-   * @param data The data for the request.
-   * @param data.skip
-   * @param data.limit
-   * @returns ItemsPublic Successful Response
-   * @throws ApiError
-   */
-  public static readItems(
-    data: ItemsReadItemsData = {},
-  ): CancelablePromise<ItemsReadItemsResponse> {
-    return __request(OpenAPI, {
-      method: "GET",
-      url: "/api/v1/items/",
-      query: {
-        skip: data.skip,
-        limit: data.limit,
-      },
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-
-  /**
-   * Create Item
-   * Create new item.
-   * @param data The data for the request.
-   * @param data.requestBody
-   * @returns ItemPublic Successful Response
-   * @throws ApiError
-   */
-  public static createItem(
-    data: ItemsCreateItemData,
-  ): CancelablePromise<ItemsCreateItemResponse> {
-    return __request(OpenAPI, {
-      method: "POST",
-      url: "/api/v1/items/",
-      body: data.requestBody,
-      mediaType: "application/json",
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-
-  /**
-   * Read Item
-   * Get item by ID.
-   * @param data The data for the request.
-   * @param data.id
-   * @returns ItemPublic Successful Response
-   * @throws ApiError
-   */
-  public static readItem(
-    data: ItemsReadItemData,
-  ): CancelablePromise<ItemsReadItemResponse> {
-    return __request(OpenAPI, {
-      method: "GET",
-      url: "/api/v1/items/{id}",
-      path: {
-        id: data.id,
-      },
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-
-  /**
-   * Update Item
-   * Update an item.
-   * @param data The data for the request.
-   * @param data.id
-   * @param data.requestBody
-   * @returns ItemPublic Successful Response
-   * @throws ApiError
-   */
-  public static updateItem(
-    data: ItemsUpdateItemData,
-  ): CancelablePromise<ItemsUpdateItemResponse> {
-    return __request(OpenAPI, {
-      method: "PUT",
-      url: "/api/v1/items/{id}",
-      path: {
-        id: data.id,
-      },
-      body: data.requestBody,
-      mediaType: "application/json",
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-
-  /**
-   * Delete Item
-   * Delete an item.
-   * @param data The data for the request.
-   * @param data.id
-   * @returns Message Successful Response
-   * @throws ApiError
-   */
-  public static deleteItem(
-    data: ItemsDeleteItemData,
-  ): CancelablePromise<ItemsDeleteItemResponse> {
-    return __request(OpenAPI, {
-      method: "DELETE",
-      url: "/api/v1/items/{id}",
       path: {
         id: data.id,
       },
@@ -2758,6 +2776,182 @@ export class ProgramService {
   }
 }
 
+export class PurchaseOrderService {
+  /**
+   * Read Purchase Orders
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @param data.semesterId
+   * @param data.weekNo
+   * @param data.supplierId
+   * @param data.status
+   * @param data.includeCancelled
+   * @returns PurchaseOrdersPublic Successful Response
+   * @throws ApiError
+   */
+  public static readPurchaseOrders(
+    data: PurchaseOrderReadPurchaseOrdersData = {},
+  ): CancelablePromise<PurchaseOrderReadPurchaseOrdersResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/purchase-orders/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+        semester_id: data.semesterId,
+        week_no: data.weekNo,
+        supplier_id: data.supplierId,
+        status: data.status,
+        include_cancelled: data.includeCancelled,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Generate Purchase Orders
+   * Split the week's approved orders (all programs) into one draft purchase order
+   * per supplier. Lines already on a purchase order are left alone; re-running picks
+   * up lines released by a cancelled draft.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns PurchaseOrderGenerateResult Successful Response
+   * @throws ApiError
+   */
+  public static generatePurchaseOrders(
+    data: PurchaseOrderGeneratePurchaseOrdersData,
+  ): CancelablePromise<PurchaseOrderGeneratePurchaseOrdersResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/purchase-orders/generate",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Purchase Order
+   * @param data The data for the request.
+   * @param data.id
+   * @returns PurchaseOrderDetail Successful Response
+   * @throws ApiError
+   */
+  public static readPurchaseOrder(
+    data: PurchaseOrderReadPurchaseOrderData,
+  ): CancelablePromise<PurchaseOrderReadPurchaseOrderResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/purchase-orders/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Purchase Order
+   * Delivery date and note (allowed until the purchase order is cancelled).
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns PurchaseOrderDetail Successful Response
+   * @throws ApiError
+   */
+  public static updatePurchaseOrder(
+    data: PurchaseOrderUpdatePurchaseOrderData,
+  ): CancelablePromise<PurchaseOrderUpdatePurchaseOrderResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/purchase-orders/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Send Purchase Order
+   * Mark as sent to the supplier. Orders whose lines are all on sent purchase
+   * orders become `ordered`.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns PurchaseOrderDetail Successful Response
+   * @throws ApiError
+   */
+  public static sendPurchaseOrder(
+    data: PurchaseOrderSendPurchaseOrderData,
+  ): CancelablePromise<PurchaseOrderSendPurchaseOrderResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/purchase-orders/{id}/send",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Cancel Purchase Order
+   * @param data The data for the request.
+   * @param data.id
+   * @returns PurchaseOrderDetail Successful Response
+   * @throws ApiError
+   */
+  public static cancelPurchaseOrder(
+    data: PurchaseOrderCancelPurchaseOrderData,
+  ): CancelablePromise<PurchaseOrderCancelPurchaseOrderResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/purchase-orders/{id}/cancel",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Export Purchase Order
+   * @param data The data for the request.
+   * @param data.id
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static exportPurchaseOrder(
+    data: PurchaseOrderExportPurchaseOrderData,
+  ): CancelablePromise<PurchaseOrderExportPurchaseOrderResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/purchase-orders/{id}/export",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
 export class RecipeService {
   /**
    * Read Recipes
@@ -3577,6 +3771,55 @@ export class StockService {
     return __request(OpenAPI, {
       method: "POST",
       url: "/api/v1/stock/counts",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Transfers
+   * Transfers between locations, newest first (from or to `location_id`).
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @param data.locationId
+   * @returns StockTransfersPublic Successful Response
+   * @throws ApiError
+   */
+  public static readTransfers(
+    data: StockReadTransfersData = {},
+  ): CancelablePromise<StockReadTransfersResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/stock/transfers",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+        location_id: data.locationId,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Transfer
+   * Move stock from one location to another (e.g. North → South) in one step.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns StockTransferPublic Successful Response
+   * @throws ApiError
+   */
+  public static createTransfer(
+    data: StockCreateTransferData,
+  ): CancelablePromise<StockCreateTransferResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/stock/transfers",
       body: data.requestBody,
       mediaType: "application/json",
       errors: {

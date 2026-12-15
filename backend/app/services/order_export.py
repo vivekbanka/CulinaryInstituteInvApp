@@ -26,6 +26,7 @@ from app.models import (
     OrderRequest,
     OrderRequestLine,
     Program,
+    PurchaseOrderDetail,
     Semesters,
     SupplierItem,
     Suppliers,
@@ -283,6 +284,58 @@ def build_order_workbook(session: Session, order: Order) -> bytes:
         st.font, st.number_format = BOLD, MONEY_FMT
         _widths(sws, {3: 34, 4: 20})
 
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def build_purchase_order_workbook(po: PurchaseOrderDetail) -> bytes:
+    """One purchase order: supplier header, then lines by location."""
+    wb = Workbook()
+    ws = wb.active
+    assert ws is not None
+    ws.title = f"PO {po.number}"
+    ws["A1"] = f"Purchase order PO-{po.number}"
+    ws["A1"].font = TITLE
+    info = [
+        ("Supplier", po.supplier_name),
+        ("Contact", po.supplier_contact),
+        ("Phone", po.supplier_phone),
+        ("Email", po.supplier_email),
+        ("Semester", f"{po.semester_name}, week {po.week_no}"),
+        ("Deliver by", po.expected_date.isoformat() if po.expected_date else None),
+        ("Note", po.note),
+    ]
+    row = 2
+    for label, value in info:
+        if value:
+            ws.cell(row=row, column=1, value=label).font = BOLD
+            ws.cell(row=row, column=2, value=value)
+            row += 1
+    row += 1
+    titles = ["Deliver to", "SKU", "Item", "Pack", "Packs", "Unit price", "Cost"]
+    _header(ws, row, titles)
+    ws.freeze_panes = f"A{row + 1}"
+    lines = sorted(po.lines, key=lambda x: (x.location_name, x.item_name.lower()))
+    for ln in lines:
+        row += 1
+        values = [
+            ln.location_name,
+            ln.supplier_sku,
+            f"{ln.item_code} {ln.item_name}",
+            ln.pack_label,
+            _num(ln.packs),
+            _num(ln.unit_price),
+            _num(ln.line_cost),
+        ]
+        for c, v in enumerate(values, start=1):
+            cell = ws.cell(row=row, column=c, value=v)
+            if isinstance(v, float):
+                cell.number_format = QTY_FMT if c == 5 else MONEY_FMT
+    ws.cell(row=row + 2, column=6, value="Total").font = BOLD
+    total = ws.cell(row=row + 2, column=7, value=float(po.total_cost))
+    total.font, total.number_format = BOLD, MONEY_FMT
+    _widths(ws, {1: 16, 2: 14, 3: 40, 4: 18})
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()

@@ -50,6 +50,8 @@ class Settings(BaseSettings):
         ]
 
     PROJECT_NAME: str
+    # Minutes between runs of the consumption job (app/jobs.py); 0 turns it off.
+    CONSUMPTION_JOB_MINUTES: int = 60
     SENTRY_DSN: HttpUrl | None = None
     POSTGRES_SERVER: str = "localhost"
     POSTGRES_PORT: int = 5432
@@ -94,6 +96,9 @@ class Settings(BaseSettings):
     EMAIL_TEST_USER: EmailStr = "test@example.com"
     FIRST_SUPERUSER: EmailStr
     FIRST_SUPERUSER_PASSWORD: str
+    # Folder with the legacy order workbooks for app/import_data.py (runs once,
+    # only while there are no inventory items). Relative to the backend folder.
+    IMPORT_DATA_DIR: str = "data/import"
 
     def _check_default_secret(self, var_name: str, value: str | None) -> None:
         if value == "changethis":
