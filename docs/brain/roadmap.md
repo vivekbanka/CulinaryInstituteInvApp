@@ -26,7 +26,9 @@ Schema and role changes need an IES change record (SOC 2).
 ## Phase 2: Academic structure (about 1 week)
 - `programs` (Culinary, Bakery/Pastry, …) plus a page
 - `courses`: add `level` (1–5, checked by the database) and `program_id`; update the Course page
-- `course_offerings` (semester_id, course_id, location_id = North/South, instructor_id, student_count, start_week, end_week)
+- `course_offerings` (semester_id, course_id, location_id = North/South, student_count, start_week, end_week)
+- `offering_faculty` (offering_id, user_id): which faculty teach an offering (one or several)
+- Roles seeded: Faculty, Supervisor, Purchasing (claims below); admin assigns faculty to offerings
 - `item_level_rules` (item_id, level): the Cuisine "levels allowed" rule
 - Frontend pages: Semesters, Offerings
 
@@ -35,15 +37,27 @@ Schema and role changes need an IES change record (SOC 2).
 - Recipe editor, module builder, schedule per offering
 - Import pass 2: 68 recipe sheets → recipes and modules
 
-## Phase 4: Weekly orders and receiving (about 2–2.5 weeks)
-- `orders` (program_id, semester_id, week_no, status draft→submitted→chef_approved→purchasing_approved→ordered→received or cancelled, approver and time for each step). Unique on (program, semester, week).
-- `order_lines` (order_id, item_id, offering_id, location_id, required_qty, on_hand_used, packs, supplier_item_id, unit_price_snapshot, source manual|recipe)
-- Generation (plain functions): Σ recipe qty × students per location → net = max(0, required − on_hand (+ par top-up)) → packs = ceil(net / pack_size) → priority-1 supplier → price in effect
-- Golden test: October 2023 WEEK 1 with zero stock must match the spreadsheet
-- Cuisine manual grid (level columns, read-only prices, own offerings only)
-- Roles: Instructor `orders:edit_own`, Head Chef `orders:approve_chef`, Purchasing `orders:approve_purchasing` and `prices:write`, Admin all
-- Receiving: record received quantity per line → receive transactions per location
-- Views: approval queue, purchase list by supplier across programs, Excel export
+## Phase 4: Faculty requests, consolidation and download (about 3 weeks)
+Roles and claims: Faculty `orders:request_own` · Supervisor `orders:consolidate`, `orders:export` · Purchasing `orders:approve_purchasing`, `prices:write` · Admin everything.
+
+**4a. Faculty order requests (about 1 week)**
+- `order_requests` (offering_id, week_no, status draft→submitted→returned→consolidated, submitted_at, return_note). Unique on (offering, week).
+- `order_request_lines` (request_id, item_id, qty, unit_id, note, source manual|recipe)
+- "My courses" page: faculty pick a week, add items from the catalog (filtered by course level rules), enter quantities, submit. Bakery/Pastry can "Fill from recipes" (recipe × students) and then adjust.
+- Faculty see only offerings they're assigned to (`offering_faculty`), enforced in the queries, not just the UI. Prices are hidden or read-only.
+- Once consolidated, requests are locked. A supervisor can reopen one.
+
+**4b. Consolidation and download (about 1–1.5 weeks)**
+- `orders` (program_id, semester_id, week_no, status draft→finalized→purchasing_approved→ordered→received or cancelled, consolidated_by/at). Unique on (program, semester, week).
+- `order_lines` (order_id, item_id, location_id, requested_qty, on_hand_used, packs, supplier_item_id, unit_price_snapshot, manual_adjustment, note) and `order_line_sources` (order_line_id, request_line_id) for traceability
+- Supervisor dashboard per program and week: which courses submitted, which are missing; return a request with a note
+- "Consolidate" (plain functions): sum submitted lines by item and location → subtract stock on hand → packs = ceil(net / pack_size) → priority-1 supplier → price in effect. The supervisor can adjust lines, and each adjustment is recorded.
+- Download: Excel in the familiar spreadsheet layout (sections, Level 1–5 and North/South columns, packs, supplier, price, totals) plus one sheet per supplier. PDF later if needed. Needs `openpyxl` on the backend (library approval per IES policy).
+- Golden test: requests built from October 2023 WEEK 1 with zero stock must match the spreadsheet
+
+**4c. Purchasing approval and receiving (about 0.5 week)**
+- Purchasing approves the finalized order and marks it ordered
+- Receiving records the quantity received per line → receive transactions per location
 
 ## Phase 5: Purchasing and automation (about 2 weeks)
 - `purchase_orders` per supplier from approved orders

@@ -41,6 +41,8 @@ RD Restaurant Depot · S Sysco · MF Martin Food · A Amazon · H Hardy's · K K
 - 2026-12-14: Keep price history. Prices live in `supplier_item_prices` (supplier_item_id, unit_price, effective_from, effective_to null = current), never overwritten. Order lines copy the price in effect when the order is generated, so past orders keep their original cost.
 - 2026-12-14: One order per program per week (Culinary, Bakery/Pastry, …). Programs are a managed list (`programs` table), and each course belongs to one (`courses.program_id`). Orders are unique on (program, semester, week). Lines keep offering and location, so instructors fill in lines for their own offerings and the Head Chef approves the program's whole order.
 - 2026-12-14: Track stock from the start. Stock is kept per item and location in an append-only ledger (`stock_transactions`) plus a running balance (`stock_levels`). Order generation subtracts stock on hand.
+- 2026-12-14: Faculty log in and create order requests for their own courses only (one per offering per week). A supervisor (Admin or a supervisor role such as Head Chef) consolidates all submitted requests for a program and week into one order form and can download it. Faculty see only their own courses; supervisors see the whole program. Built in Phase 4. Assumption: several faculty can be assigned to one offering.
 
 ## Open questions for the client
-- none (as of 2026-12-14)
+- Who counts as a supervisor: Head Chef per program, or any user with the supervisor role across programs?
+- Should there be a weekly submission deadline for faculty requests (e.g. Thursday noon for next week)?
