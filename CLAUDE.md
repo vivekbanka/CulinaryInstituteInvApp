@@ -9,6 +9,7 @@ Backend: FastAPI + SQLModel + Alembic + Postgres (`backend/app`). Frontend: Reac
 - `docs/brain/frontend.md`: page/component pattern, client generation
 - `docs/brain/domain.md`: how ordering works today (Cuisine and Pastry spreadsheets), mapping to models. **Read before designing inventory/order features.**
 - `docs/brain/roadmap.md`: agreed phased implementation plan. **Check before starting inventory/order work.**
+- `docs/brain/theme.md`: brand colors/fonts. **Read before any UI/styling change.**
 - `development.md` / `deployment.md`: template docs (long, open only if needed)
 
 ## Commands
@@ -19,6 +20,7 @@ Backend: FastAPI + SQLModel + Alembic + Postgres (`backend/app`). Frontend: Reac
 - Regenerate TS client after API changes: `scripts/generate-client.sh` (rewrites `frontend/src/client/*.gen.ts`)
 
 ## Rules
+- UI colors and fonts come only from theme tokens (`bg`, `fg`, `border`, `colorPalette="brand|gold|sage"`). No hex values or `teal` in components.
 - Never hand-edit `frontend/src/client/*.gen.ts` or `frontend/src/routeTree.gen.ts`; regenerate them.
 - All models live in one file, `backend/app/models.py`. Every model change needs an Alembic migration.
 - Deletes are soft deletes (set the active flag to false). List endpoints return only active rows.
