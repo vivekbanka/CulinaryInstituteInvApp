@@ -31,3 +31,8 @@ def init_db(session: Session) -> None:
             is_superuser=True,
         )
         user = crud.create_user(session=session, user_create=user_in)
+
+    from app.core.seed import seed_reference_data, seed_roles
+
+    seed_reference_data(session)
+    seed_roles(session, owner=user)

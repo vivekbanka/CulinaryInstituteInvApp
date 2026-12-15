@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.routes import items, login, private, users, utils, item_category, roles, user_roles, role_claim, Item_sub_category, location, semester, courses, supplier
+from app.api.routes import items, login, private, users, utils, item_category, roles, user_roles, role_claim, Item_sub_category, location, semester, courses, supplier, units, pack_types, unit_aliases, inventory_items, stock
 from app.core.config import settings
 
 api_router = APIRouter()
@@ -17,6 +17,11 @@ api_router.include_router(location.router)
 api_router.include_router(semester.router)
 api_router.include_router(courses.router)
 api_router.include_router(supplier.router)
+api_router.include_router(units.router)
+api_router.include_router(pack_types.router)
+api_router.include_router(unit_aliases.router)
+api_router.include_router(inventory_items.router)
+api_router.include_router(stock.router)
 
 if settings.ENVIRONMENT == "local":
     api_router.include_router(private.router)

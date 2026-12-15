@@ -47,3 +47,19 @@ def authentication_token_from_email(
         user = crud.update_user(session=db, db_user=user, user_in=user_in_update)
 
     return user_authentication_headers(client=client, email=email, password=password)
+
+
+def headers_for_role(client: TestClient, db: Session, role_name: str) -> dict[str, str]:
+    """New non-superuser holding one seeded role (Faculty, Director, Admin)."""
+    from sqlmodel import select
+
+    from app.models import Roles, UserRole
+
+    email, password = random_email(), random_lower_string()
+    user = crud.create_user(
+        session=db, user_create=UserCreate(email=email, password=password)
+    )
+    role = db.exec(select(Roles).where(Roles.role_name == role_name)).one()
+    db.add(UserRole(user_id=user.id, role_id=role.role_id, created_by_id=user.id))
+    db.commit()
+    return user_authentication_headers(client=client, email=email, password=password)
