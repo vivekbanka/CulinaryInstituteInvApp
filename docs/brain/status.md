@@ -29,8 +29,9 @@
 | Orders | orders, order_lines, order_line_sources, order_line_adjustments | /orders | /order-board, /orders, /orders/$orderId | one per program, semester, week (unless cancelled); consolidate, adjust, finalize, .xlsx download, approve, mark ordered, receive |
 
 ## Gaps / next likely work
-- Phase 1 leftovers: spreadsheet import script (`openpyxl` is now approved and installed), Playwright tests for the new pages
-- Phase 3 leftovers: import of the 68 Pastry recipe sheets (pass 2 of the import script); optional recipe sets
+- Spreadsheet import: done (`docs/brain/import.md`). Supplier `TBD` (Cuisine items) and the 125 review rows need an Admin.
+- Playwright tests for the new pages
+- Phase 3 leftovers: optional recipe sets
 - Phase 4 leftovers: golden test against the October 2023 WEEK 1 sheet (needs the workbook, kept outside the repo); PDF download if wanted
 - Phase 5: purchase orders per supplier, automatic consume transactions, North↔South transfers, dashboards (see roadmap.md)
 - Existing courses have no program or level yet: set them on the Courses page (Directors can't edit a course without a program; Admin can)

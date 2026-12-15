@@ -94,6 +94,9 @@ class Settings(BaseSettings):
     EMAIL_TEST_USER: EmailStr = "test@example.com"
     FIRST_SUPERUSER: EmailStr
     FIRST_SUPERUSER_PASSWORD: str
+    # Folder with the legacy order workbooks for app/import_data.py (runs once,
+    # only while there are no inventory items). Relative to the backend folder.
+    IMPORT_DATA_DIR: str = "data/import"
 
     def _check_default_secret(self, var_name: str, value: str | None) -> None:
         if value == "changethis":
