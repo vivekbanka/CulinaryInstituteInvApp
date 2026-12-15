@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException
 from sqlmodel import func, select
 
 from app.api.deps import CurrentUser, SessionDep
+from app.api.listing import apply_sorting, paginate
 
 from app.models import ItemCategory, ItemCategoriesPublic, ItemCategoryCreate, ItemCategoryPublic, ItemCategoryUpdate, Message
 
@@ -33,20 +34,10 @@ def read_item_Categories(
         )
     
     # Apply sorting if provided
-    if sortBy:
-        # Get the column to sort by
-        sort_column = getattr(ItemCategory, sortBy, None)
-        if sort_column:
-            if sortOrder and sortOrder.lower() == "desc":
-                query = query.order_by(sort_column.desc())
-            else:
-                query = query.order_by(sort_column.asc())
+    query = apply_sorting(query, ItemCategory, sortBy, sortOrder)
     
     # Get total count for pagination
-    total_count = query.count()
-    
-    # Apply pagination
-    items = query.offset(skip).limit(limit).all()
+    items, total_count = paginate(query, skip, limit)
 
     return ItemCategoriesPublic(data=items, count=total_count)
 
@@ -72,7 +63,7 @@ def update_ItemCatergory(*,
     if not item_categeory:
         raise HTTPException(status_code = 404, detail="Item Category not Found")
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     update_dict = item_categeory_in.model_dump(exclude_unset=True)
     item_categeory.sqlmodel_update(update_dict)
     session.add(item_categeory)
@@ -92,7 +83,7 @@ def delete_item(
     if not item_Category:
         raise HTTPException(status_code = 404, detail="Item Category not Found")
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     item_Category.item_category_isactive = False
     session.add(item_Category)
     session.commit()

@@ -14,6 +14,13 @@ from app.tests.utils.utils import get_superuser_token_headers
 
 @pytest.fixture(scope="session", autouse=True)
 def db() -> Generator[Session, None, None]:
+    # Teardown deletes every user and item: never run against a real database.
+    if not settings.POSTGRES_DB.endswith("_test"):
+        pytest.exit(
+            f"Refusing to run tests against database {settings.POSTGRES_DB!r}. "
+            "Set POSTGRES_DB to a database whose name ends in '_test'.",
+            returncode=2,
+        )
     with Session(engine) as session:
         init_db(session)
         yield session

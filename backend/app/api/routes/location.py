@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException
 from sqlmodel import func, select
 
 from app.api.deps import CurrentUser, SessionDep
+from app.api.listing import apply_sorting, paginate
 from app.models import LocationsBase, LocationsCreate, LocationsPublic, LocationsUpdate, Locations, Message, LocationsPublicList, Message
 
 router = APIRouter(prefix="/locations", tags=["Location"])
@@ -25,19 +26,10 @@ def read_locations(
             Locations.location_name.ilike(search_term)
         )
 
-    if sortBy:
-        sort_column = getattr(Locations, sortBy, None)
-        if sort_column:
-            if sortOrder and sortOrder.lower() == "desc":
-                query = query.order_by(sort_column.desc())
-            else:
-                query = query.order_by(sort_column.asc())
+    query = apply_sorting(query, Locations, sortBy, sortOrder)
     
     # Get total count for pagination
-    total_count = query.count()
-    
-    # Apply pagination
-    items = query.offset(skip).limit(limit).all()
+    items, total_count = paginate(query, skip, limit)
     return LocationsPublicList(data=items, count=total_count)
 
 @router.post("/", response_model=LocationsPublic)
@@ -60,7 +52,7 @@ def update_location(*, session: SessionDep, current_user: CurrentUser, id: uuid.
     if not location:
         raise HTTPException(status_code=404, detail="Location not found")
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     update_dict = location_in.model_dump(exclude_unset=True)
     location.sqlmodel_update(update_dict)
     session.add(location)
@@ -77,7 +69,7 @@ def read_location(*, session: SessionDep, current_user: CurrentUser, id: uuid.UU
     if not location:
         raise HTTPException(status_code=404, detail="Location not found")
     if not current_user.is_superuser and not location.location_is_active:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     return location
 
 @router.delete("/{id}")
@@ -91,7 +83,7 @@ def delete_location(
     if not location:
         raise HTTPException(status_code=404, detail="Location not found")
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     location.location_is_active = False
     session.add(location)
     session.commit()

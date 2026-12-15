@@ -98,7 +98,6 @@ def create_access_token(
         settings.SECRET_KEY, 
         algorithm=ALGORITHM
     )
-    print(encoded_jwt)
     
     return encoded_jwt
 

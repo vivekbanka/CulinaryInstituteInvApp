@@ -6,7 +6,8 @@ from fastapi import APIRouter, HTTPException
 from sqlmodel import SQLModel, Field, Relationship, func, select
 
 from app.api.deps import CurrentUser, SessionDep
-from app.models import Courses, Message, CoursesCreate, CoursesPublic, CoursesPublicList, CoursesUpdate, Semesters
+from app.api.listing import apply_sorting, paginate
+from app.models import Courses, Message, CoursesCreate, CoursesPublic, CoursesPublicList, CoursesUpdate
 
 
 
@@ -17,16 +18,12 @@ router = APIRouter(prefix="/courses", tags=["Course"])
 @router.get("/", response_model=CoursesPublicList)
 def read_courses(
     session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 100, search: str = None,
-    sortBy: str = None, sortOrder: str = "asc", semester_id: uuid.UUID = None
+    sortBy: str = None, sortOrder: str = "asc"
 ) -> Any:
     """
-    Retrieve courses with optional filtering by semester.
+    Retrieve active courses.
     """
     query = session.query(Courses).filter(Courses.is_active == True)
-    
-    # Filter by semester if provided
-    if semester_id:
-        query = query.filter(Courses.semester_id == semester_id)
     
     # Search by name or description
     if search:
@@ -37,35 +34,17 @@ def read_courses(
         )
 
     # Sorting
-    if sortBy:
-        sort_column = getattr(Courses, sortBy, None)
-        if sort_column:
-            if sortOrder and sortOrder.lower() == "desc":
-                query = query.order_by(sort_column.desc())
-            else:
-                query = query.order_by(sort_column.asc())
+    query = apply_sorting(query, Courses, sortBy, sortOrder)
     
     # Get total count for pagination
-    total_count = query.count()
-    
-    # Apply pagination
-    items = query.offset(skip).limit(limit).all()
+    items, total_count = paginate(query, skip, limit)
     return CoursesPublicList(data=items, count=total_count)
 
 @router.post("/", response_model=CoursesPublic)
 def create_course(*, session: SessionDep, current_user: CurrentUser, course_in: CoursesCreate) -> Any:
     """
-    Create a new course associated with a semester.
+    Create a new course.
     """
-    # Verify the semester exists
-    semester = session.get(Semesters, course_in.semester_id)
-    if not semester:
-        raise HTTPException(status_code=404, detail="Semester not found")
-    
-    # Verify the semester is active
-    if not semester.is_active:
-        raise HTTPException(status_code=400, detail="Cannot add course to an inactive semester")
-    
     # Create the course
     course = Courses.model_validate(
         course_in, 
@@ -89,17 +68,9 @@ def update_course(*, session: SessionDep, current_user: CurrentUser, id: uuid.UU
         raise HTTPException(status_code=404, detail="Course not found")
     
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     
     update_dict = course_in.model_dump(exclude_unset=True)
-    
-    # If semester_id is being updated, verify the new semester exists and is active
-    if "semester_id" in update_dict:
-        semester = session.get(Semesters, update_dict["semester_id"])
-        if not semester:
-            raise HTTPException(status_code=404, detail="Semester not found")
-        if not semester.is_active:
-            raise HTTPException(status_code=400, detail="Cannot move course to an inactive semester")
     
     # Add update timestamp and user
     update_dict["updated_at"] = datetime.now()
@@ -121,35 +92,9 @@ def read_course(*, session: SessionDep, current_user: CurrentUser, id: uuid.UUID
         raise HTTPException(status_code=404, detail="Course not found")
     
     if not current_user.is_superuser and not course.is_active:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     
     return course
-
-@router.get("/semester/{semester_id}", response_model=CoursesPublicList)
-def read_courses_by_semester(
-    *, session: SessionDep, current_user: CurrentUser, semester_id: uuid.UUID, 
-    skip: int = 0, limit: int = 100
-) -> Any:
-    """
-    Get all courses for a specific semester.
-    """
-    # Verify the semester exists
-    semester = session.get(Semesters, semester_id)
-    if not semester:
-        raise HTTPException(status_code=404, detail="Semester not found")
-    
-    # Get active courses for this semester
-    query = session.query(Courses).filter(
-        Courses.semester_id == semester_id,
-        Courses.is_active == True
-    )
-    
-    # Get total count for pagination
-    total_count = query.count()
-    
-    # Apply pagination
-    items = query.offset(skip).limit(limit).all()
-    return CoursesPublicList(data=items, count=total_count)
 
 @router.delete("/{id}")
 def delete_course(
@@ -163,7 +108,7 @@ def delete_course(
         raise HTTPException(status_code=404, detail="Course not found")
     
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     
     course.is_active = False
     course.updated_at = datetime.now()

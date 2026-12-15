@@ -6,6 +6,7 @@ from sqlmodel import func, select
 
 
 from app.api.deps import CurrentUser, SessionDep
+from app.api.listing import apply_sorting, paginate
 from app.models import RolesBase, RolesCreate, RolesPublic, RolesUpdate, Roles,Message,RolesPublicList,Message
 
 
@@ -27,18 +28,9 @@ def read_roles(
             Roles.role_name.ilike(search_term)
         )
 
-    if sortBy:
-        sort_column = getattr(Roles, sortBy, None)
-        if sort_column:
-            if sortOrder and sortOrder.lower()== "desc":
-                query = query.order_by(sort_column.desc())
-            else:
-                query = query.order_by(sort_column.asc())
+    query = apply_sorting(query, Roles, sortBy, sortOrder)
         # Get total count for pagination
-    total_count = query.count()
-    
-    # Apply pagination
-    items = query.offset(skip).limit(limit).all()
+    items, total_count = paginate(query, skip, limit)
     return RolesPublicList(data=items, count=total_count)
 
 @router.post("/", response_model=RolesPublic)
@@ -61,7 +53,7 @@ def update_role(*, session: SessionDep, current_user: CurrentUser, id: uuid.UUID
     if not role:
         raise HTTPException(status_code=404, detail="Role not found")
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     update_dict = role_in.model_dump(exclude_unset=True)
     role.sqlmodel_update(update_dict)
     session.add(role)
@@ -78,7 +70,7 @@ def read_role(*, session: SessionDep, current_user: CurrentUser, id: uuid.UUID) 
     if not role:
         raise HTTPException(status_code=404, detail="Role not found")
     if not current_user.is_superuser and not role.role_isactive:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     return role
 
 @router.delete("/{id}")
@@ -92,7 +84,7 @@ def delete_role(
     if not role:
         raise HTTPException(status_code=404, detail="Role not found")
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     role.role_is_active=False
     session.add(role)
     session.commit()

@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException
 from sqlmodel import SQLModel, Field, Relationship, func, select
 
 from app.api.deps import CurrentUser, SessionDep
+from app.api.listing import apply_sorting, paginate
 from app.models import Message, Semesters, SemestersCreate, SemestersPublic, SemestersPublicList, SemestersUpdate
 
 
@@ -29,19 +30,10 @@ def read_semesters(
             Semesters.semester_name.ilike(search_term)
         )
 
-    if sortBy:
-        sort_column = getattr(Semesters, sortBy, None)
-        if sort_column:
-            if sortOrder and sortOrder.lower() == "desc":
-                query = query.order_by(sort_column.desc())
-            else:
-                query = query.order_by(sort_column.asc())
+    query = apply_sorting(query, Semesters, sortBy, sortOrder)
     
     # Get total count for pagination
-    total_count = query.count()
-    
-    # Apply pagination
-    items = query.offset(skip).limit(limit).all()
+    items, total_count = paginate(query, skip, limit)
     return SemestersPublicList(data=items, count=total_count)
 
 @router.get("/current", response_model=SemestersPublic)
@@ -104,7 +96,7 @@ def update_semester(*, session: SessionDep, current_user: CurrentUser, id: uuid.
         raise HTTPException(status_code=404, detail="Semester not found")
     
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     
     update_dict = semester_in.model_dump(exclude_unset=True)
     
@@ -147,7 +139,7 @@ def read_semester(*, session: SessionDep, current_user: CurrentUser, id: uuid.UU
         raise HTTPException(status_code=404, detail="Semester not found")
     
     if not current_user.is_superuser and not semester.is_active:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     
     return semester
 
@@ -163,7 +155,7 @@ def delete_semester(
         raise HTTPException(status_code=404, detail="Semester not found")
     
     if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permission")
+        raise HTTPException(status_code=403, detail="Not enough permissions")
     
     semester.is_active = False
     semester.updated_at = datetime.now()

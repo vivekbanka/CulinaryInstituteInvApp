@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query
 from sqlmodel import func, select, Session
 
 from app.api.deps import CurrentUser, SessionDep
+from app.api.listing import apply_sorting, paginate
 
 from app.models import (
     RoleClaims, RolesClaimsCreate, RolesClaimsUpdate, RolesClaimsPublicList,
@@ -42,19 +43,10 @@ def read_role_claims(
             )
 
         )
-    if sortBy:
-        if hasattr(RoleClaims, sortBy):
-            sort_column = getattr(RoleClaims, sortBy)
-            if sortOrder and sortOrder.lower() == "desc":
-                query = query.order_by(sort_column.desc())
-            else:
-                query = query.order_by(sort_column.asc())
+    query = apply_sorting(query, RoleClaims, sortBy, sortOrder)
 
     # Get total count for pagination
-    total_count = query.count()
-
-    # Apply pagination to the query
-    query = query.offset(skip).limit(limit).all()
+    query, total_count = paginate(query, skip, limit)
 
     return RolesClaimsPublicList(data=query, count=total_count)
 
