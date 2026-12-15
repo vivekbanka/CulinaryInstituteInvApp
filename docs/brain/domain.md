@@ -38,6 +38,8 @@ RD Restaurant Depot · S Sysco · MF Martin Food · A Amazon · H Hardy's · K K
 ## Decisions
 - 2026-12-14: Level is a property of a Course (`courses.level`, 1–5), not its own entity. Offerings get their level from the course; item level rules (Cuisine "levels allowed") check the course level.
 - 2026-12-14: North and South are Locations (areas) within the same single campus. They are rows in the existing `locations` table; no campus entity is needed. Offerings get a `location_id`; order packs are rounded up per location, as in the spreadsheet.
+- 2026-12-14: Keep price history. Prices live in `supplier_item_prices` (supplier_item_id, unit_price, effective_from, effective_to null = current), never overwritten. Order lines copy the price in effect when the order is generated, so past orders keep their original cost.
 
 ## Open questions for the client
-- Should prices be versioned over time (spreadsheet prices change per term)?
+- One order per program per week, or one per offering/instructor?
+- Track stock on hand from the start, or orders only first (stock planned for Phase 5)?
