@@ -5,7 +5,6 @@ import {
   Input,
   Text,
   VStack,
-  MenuItem,
   NativeSelect,
 } from "@chakra-ui/react"
 import {
@@ -58,7 +57,7 @@ const EditSubCategory = ({ item }: EditSubCategoryProps) => {
   })
 
   // Fetch categories for dropdown
-  const { data: categoriesResponse, isLoading: isCategoriesLoading } = useQuery({
+  const { data: categoriesResponse } = useQuery({
     queryKey: ["categories"],
     queryFn: () => ItemCategoryService.readItemCategories(),
   })

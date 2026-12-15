@@ -496,7 +496,6 @@ export type ValidationError = {
 export type CourseReadCoursesData = {
   limit?: number
   search?: string
-  semesterId?: string
   skip?: number
   sortBy?: string
   sortOrder?: string
@@ -528,14 +527,6 @@ export type CourseDeleteCourseData = {
 }
 
 export type CourseDeleteCourseResponse = Message
-
-export type CourseReadCoursesBySemesterData = {
-  limit?: number
-  semesterId: string
-  skip?: number
-}
-
-export type CourseReadCoursesBySemesterResponse = CoursesPublicList
 
 export type ItemCategoryReadItemCategoriesData = {
   limit?: number
@@ -868,20 +859,20 @@ export type UserRoleCreateUserRoleData = {
   requestBody: UserRoleCreate
 }
 
-export type UserRoleCreateUserRoleResponse = UserRolesPublic
+export type UserRoleCreateUserRoleResponse = UserRolePublic
 
 export type UserRoleUpdateUserRoleData = {
   id: string
   requestBody: UserRoleUpdate
 }
 
-export type UserRoleUpdateUserRoleResponse = UserRolesPublic
+export type UserRoleUpdateUserRoleResponse = UserRolePublic
 
 export type UserRoleReadUserRoleData = {
   id: string
 }
 
-export type UserRoleReadUserRoleResponse = UserRolesPublic
+export type UserRoleReadUserRoleResponse = UserRolePublic
 
 export type UserRoleDeleteUserRoleData = {
   id: string
@@ -893,13 +884,13 @@ export type UserRoleReadUserRolesByUserData = {
   userId: string
 }
 
-export type UserRoleReadUserRolesByUserResponse = UserRolePublic
+export type UserRoleReadUserRolesByUserResponse = UserRolesPublic
 
 export type UserRoleReadUsersByRoleData = {
   roleId: string
 }
 
-export type UserRoleReadUsersByRoleResponse = UserRolePublic
+export type UserRoleReadUsersByRoleResponse = UserRolesPublic
 
 export type UsersReadUsersData = {
   limit?: number

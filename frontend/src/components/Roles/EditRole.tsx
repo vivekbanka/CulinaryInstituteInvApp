@@ -4,7 +4,6 @@ import {
     DialogActionTrigger,
     Input,
     Text,
-    Textarea,
     VStack,
   } from "@chakra-ui/react"
   import { useMutation, useQueryClient } from "@tanstack/react-query"

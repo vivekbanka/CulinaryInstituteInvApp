@@ -66,7 +66,7 @@ import {
   })
   
   function CategorySelect({ value, onChange }: { value: string, onChange: (value: string) => void }) {
-    const { data, isLoading } = useQuery({
+    const { data } = useQuery({
       queryFn: () => ItemCategoryService.readItemCategories({ limit: 100 }),
       queryKey: ["categories-dropdown"],
     })
@@ -78,6 +78,7 @@ import {
         <NativeSelect.Root key="plain" variant="plain">
           <NativeSelect.Field
             placeholder="Filter Category"
+            value={value}
             onChange={(e) => onChange(e.target.value)}
           >
             {Array.isArray(categories) &&
@@ -121,19 +122,19 @@ import {
   
     const setPage = (newPage: number) =>
       navigate({
-        search: (prev) => ({ ...prev, page: newPage }),
+        search: (prev: z.infer<typeof subcategorySearchSchema>) => ({ ...prev, page: newPage }),
       })
       
     const handleSearch = () => {
       navigate({
-        search: (prev) => ({ ...prev, page: 1, search: searchInput }),
+        search: (prev: z.infer<typeof subcategorySearchSchema>) => ({ ...prev, page: 1, search: searchInput }),
       })
     }
     
     const handleCategoryChange = (value: string) => {
       setSelectedCategory(value)
       navigate({
-        search: (prev) => ({ ...prev, page: 1, categoryId: value || undefined }),
+        search: (prev: z.infer<typeof subcategorySearchSchema>) => ({ ...prev, page: 1, categoryId: value || undefined }),
       })
     }
     
@@ -145,7 +146,7 @@ import {
       }
       
       navigate({
-        search: (prev) => ({ ...prev, sortBy: field, sortOrder: newSortOrder }),
+        search: (prev: z.infer<typeof subcategorySearchSchema>) => ({ ...prev, sortBy: field, sortOrder: newSortOrder }),
       })
     }
     
@@ -197,7 +198,7 @@ import {
                     onClick={() => {
                       setSearchInput("")
                       navigate({
-                        search: (prev) => ({ ...prev, page: 1, search: undefined }),
+                        search: (prev: z.infer<typeof subcategorySearchSchema>) => ({ ...prev, page: 1, search: undefined }),
                       })
                     }}
                   >
@@ -209,7 +210,7 @@ import {
                     onClick={() => {
                       setSelectedCategory("")
                       navigate({
-                        search: (prev) => ({ ...prev, page: 1, categoryId: undefined }),
+                        search: (prev: z.infer<typeof subcategorySearchSchema>) => ({ ...prev, page: 1, categoryId: undefined }),
                       })
                     }}
                   >
@@ -250,7 +251,7 @@ import {
                 setSearchInput("")
                 if (search) {
                   navigate({
-                    search: (prev) => ({ ...prev, page: 1, search: undefined }),
+                    search: (prev: z.infer<typeof subcategorySearchSchema>) => ({ ...prev, page: 1, search: undefined }),
                   })
                 }
               }}
@@ -329,7 +330,7 @@ import {
                   {item.item_subcategory_code || "N/A"}
                 </Table.Cell>
                 <Table.Cell truncate maxW="20%">
-                  {item.category.item_category_name}
+                  {item.category?.item_category_name ?? "N/A"}
                 </Table.Cell>
                 <Table.Cell width="10%">
                   <SubCategoryActionsMenu item={item} />

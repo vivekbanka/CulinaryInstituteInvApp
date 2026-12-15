@@ -66,7 +66,7 @@ import {
   })
   
   function RoleSelect({ value, onChange }: { value: string, onChange: (value: string) => void }) {
-    const { data, isLoading } = useQuery({
+    const { data } = useQuery({
       queryFn: () => RoleService.readRoles({ limit: 100 }),
       queryKey: ["roles-dropdown"],
     })
@@ -123,19 +123,19 @@ import {
   
     const setPage = (newPage: number) =>
       navigate({
-        search: (prev) => ({ ...prev, page: newPage }),
+        search: (prev: z.infer<typeof roleClaimSearchSchema>) => ({ ...prev, page: newPage }),
       })
       
     const handleSearch = () => {
       navigate({
-        search: (prev) => ({ ...prev, page: 1, search: searchInput }),
+        search: (prev: z.infer<typeof roleClaimSearchSchema>) => ({ ...prev, page: 1, search: searchInput }),
       })
     }
     
     const handleRoleChange = (value: string) => {
       setSelectedRole(value)
       navigate({
-        search: (prev) => ({ ...prev, page: 1, roleId: value || undefined }),
+        search: (prev: z.infer<typeof roleClaimSearchSchema>) => ({ ...prev, page: 1, roleId: value || undefined }),
       })
     }
     
@@ -147,7 +147,7 @@ import {
       }
       
       navigate({
-        search: (prev) => ({ ...prev, sortBy: field, sortOrder: newSortOrder }),
+        search: (prev: z.infer<typeof roleClaimSearchSchema>) => ({ ...prev, sortBy: field, sortOrder: newSortOrder }),
       })
     }
     
@@ -199,7 +199,7 @@ import {
                     onClick={() => {
                       setSearchInput("")
                       navigate({
-                        search: (prev) => ({ ...prev, page: 1, search: undefined }),
+                        search: (prev: z.infer<typeof roleClaimSearchSchema>) => ({ ...prev, page: 1, search: undefined }),
                       })
                     }}
                   >
@@ -211,7 +211,7 @@ import {
                     onClick={() => {
                       setSelectedRole("")
                       navigate({
-                        search: (prev) => ({ ...prev, page: 1, roleId: undefined }),
+                        search: (prev: z.infer<typeof roleClaimSearchSchema>) => ({ ...prev, page: 1, roleId: undefined }),
                       })
                     }}
                   >
@@ -252,7 +252,7 @@ import {
                 setSearchInput("")
                 if (search) {
                   navigate({
-                    search: (prev) => ({ ...prev, page: 1, search: undefined }),
+                    search: (prev: z.infer<typeof roleClaimSearchSchema>) => ({ ...prev, page: 1, search: undefined }),
                   })
                 }
               }}

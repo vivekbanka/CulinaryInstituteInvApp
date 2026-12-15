@@ -58,7 +58,7 @@ const EditRoleClaim = ({ item }: EditRoleClaimProps) => {
   })
 
   // Fetch roles for dropdown
-  const { data: rolesResponse, isLoading: isRolesLoading } = useQuery({
+  const { data: rolesResponse } = useQuery({
     queryKey: ["roles"],
     queryFn: () => RoleService.readRoles(),
   })

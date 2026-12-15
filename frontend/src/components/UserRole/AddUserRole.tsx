@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { type SubmitHandler, useForm } from "react-hook-form"
+import { useForm } from "react-hook-form"
 
 import {
   Button,
   DialogActionTrigger,
   DialogTitle,
-  Input,
   Text,
   VStack,
   NativeSelect,
@@ -67,7 +66,7 @@ const AddUserRole = ({ preselectedRoleId, preselectedUserId }: AddUserRoleProps)
   });
 
   // Fetch roles for dropdown
-  const { data: rolesResponse, isLoading: isRolesLoading } = useQuery({
+  const { data: rolesResponse } = useQuery({
     queryKey: ["roles"],
     queryFn: () => RoleService.readRoles(),
   });
@@ -76,7 +75,7 @@ const AddUserRole = ({ preselectedRoleId, preselectedUserId }: AddUserRoleProps)
   const roles = rolesResponse?.data || [];
 
   // Fetch users for dropdown
-  const { data: usersResponse, isLoading: isUsersLoading } = useQuery({
+  const { data: usersResponse } = useQuery({
     queryKey: ["users"],
     queryFn: () => UsersService.readUsers(),
   });

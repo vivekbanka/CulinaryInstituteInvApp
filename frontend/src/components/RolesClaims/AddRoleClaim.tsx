@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { type SubmitHandler, useForm } from "react-hook-form"
+import { useForm } from "react-hook-form"
 
 import {
   Button,
@@ -65,7 +65,7 @@ const AddRoleClaim = ({ preselectedRoleId }: AddRoleClaimProps) => {
   });
 
   // Fetch roles for dropdown
-  const { data: rolesResponse, isLoading: isRolesLoading } = useQuery({
+  const { data: rolesResponse } = useQuery({
     queryKey: ["roles"],
     queryFn: () => RoleService.readRoles(),
   });

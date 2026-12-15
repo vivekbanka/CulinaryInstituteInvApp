@@ -65,7 +65,7 @@ export const Route = createFileRoute("/_layout/userrole")({
 })
 
 function RoleSelect({ value, onChange }: { value: string, onChange: (value: string) => void }) {
-  const { data, isLoading } = useQuery({
+  const { data } = useQuery({
     queryFn: () => RoleService.readRoles({ limit: 100 }),
     queryKey: ["roles-dropdown"],
   })
@@ -99,7 +99,7 @@ function RoleSelect({ value, onChange }: { value: string, onChange: (value: stri
 }
 
 function UserSelect({ value, onChange }: { value: string, onChange: (value: string) => void }) {
-  const { data, isLoading } = useQuery({
+  const { data } = useQuery({
     queryFn: () => UsersService.readUsers({ limit: 100 }),
     queryKey: ["users-dropdown"],
   })
@@ -160,26 +160,26 @@ function UserRoleTable() {
 
   const setPage = (newPage: number) =>
     navigate({
-      search: (prev) => ({ ...prev, page: newPage }),
+      search: (prev: z.infer<typeof userRoleSearchSchema>) => ({ ...prev, page: newPage }),
     })
     
   const handleSearch = () => {
     navigate({
-      search: (prev) => ({ ...prev, page: 1, search: searchInput }),
+      search: (prev: z.infer<typeof userRoleSearchSchema>) => ({ ...prev, page: 1, search: searchInput }),
     })
   }
   
   const handleRoleChange = (value: string) => {
     setSelectedRole(value)
     navigate({
-      search: (prev) => ({ ...prev, page: 1, roleId: value || undefined }),
+      search: (prev: z.infer<typeof userRoleSearchSchema>) => ({ ...prev, page: 1, roleId: value || undefined }),
     })
   }
   
   const handleUserChange = (value: string) => {
     setSelectedUser(value)
     navigate({
-      search: (prev) => ({ ...prev, page: 1, userId: value || undefined }),
+      search: (prev: z.infer<typeof userRoleSearchSchema>) => ({ ...prev, page: 1, userId: value || undefined }),
     })
   }
   
@@ -191,7 +191,7 @@ function UserRoleTable() {
     }
     
     navigate({
-      search: (prev) => ({ ...prev, sortBy: field, sortOrder: newSortOrder }),
+      search: (prev: z.infer<typeof userRoleSearchSchema>) => ({ ...prev, sortBy: field, sortOrder: newSortOrder }),
     })
   }
   
@@ -243,7 +243,7 @@ function UserRoleTable() {
                   onClick={() => {
                     setSearchInput("")
                     navigate({
-                      search: (prev) => ({ ...prev, page: 1, search: undefined }),
+                      search: (prev: z.infer<typeof userRoleSearchSchema>) => ({ ...prev, page: 1, search: undefined }),
                     })
                   }}
                 >
@@ -255,7 +255,7 @@ function UserRoleTable() {
                   onClick={() => {
                     setSelectedRole("")
                     navigate({
-                      search: (prev) => ({ ...prev, page: 1, roleId: undefined }),
+                      search: (prev: z.infer<typeof userRoleSearchSchema>) => ({ ...prev, page: 1, roleId: undefined }),
                     })
                   }}
                 >
@@ -267,7 +267,7 @@ function UserRoleTable() {
                   onClick={() => {
                     setSelectedUser("")
                     navigate({
-                      search: (prev) => ({ ...prev, page: 1, userId: undefined }),
+                      search: (prev: z.infer<typeof userRoleSearchSchema>) => ({ ...prev, page: 1, userId: undefined }),
                     })
                   }}
                 >
@@ -309,7 +309,7 @@ function UserRoleTable() {
                 setSearchInput("")
                 if (search) {
                   navigate({
-                    search: (prev) => ({ ...prev, page: 1, search: undefined }),
+                    search: (prev: z.infer<typeof userRoleSearchSchema>) => ({ ...prev, page: 1, search: undefined }),
                   })
                 }
               }}
@@ -395,7 +395,7 @@ function UserRoleTable() {
                 {item.is_active ? "Active" : "Inactive"}
               </Table.Cell>
               <Table.Cell width="15%">
-                <UserRoleActionsMenu item={item} />
+                <UserRoleActionsMenu userRole={item} />
               </Table.Cell>
             </Table.Row>
           ))}
