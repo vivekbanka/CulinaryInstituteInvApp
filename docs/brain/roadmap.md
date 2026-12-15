@@ -26,6 +26,7 @@ Schema and role changes need an IES change record (SOC 2).
   - `min_order_packs` and `order_increment` (default 1; e.g. 0.5 for meat sold by the lb)
   - `pack_label` shown on orders, e.g. "case 15 dz", "bag 50 lb"
 - Unit conversion service (plain functions, tested): convert between units of one dimension; mass↔volume only through item density; packs = ceil(need ÷ pack_qty_base, to the increment), never below the minimum
+- Detailed plan for units, packs and admin screens: `plans/units-and-packs.md`
 - Admin maintenance (claim `master_data:write`, Admin role):
   - pages for Units, Pack Types and Unit Aliases (list, search, add, edit, deactivate), plus pack fields on the item's "Suppliers & prices" tab
   - base units g/ml/piece are system rows: read-only, can't be deactivated
