@@ -28,14 +28,16 @@ RD Restaurant Depot · S Sysco · MF Martin Food · A Amazon · H Hardy's · K K
 |---|---|---|
 | Ingredient (unit, pack size, order unit, price, section) | ItemCategory / ItemSubCategory | Inventory item model linked to category |
 | First and second supplier | Suppliers API (no page) | item ↔ supplier link with priority |
-| Levels, student counts, North/South campus | Semesters, Courses, Locations | course level, enrollment count, campus |
+| Levels, student counts, North/South campus | Semesters, Courses, Locations | `level` (1–5) field on Course; offering = course × semester × campus with student count |
 | Recipe: ingredient quantity per student | none | Recipe and RecipeIngredient |
 | Class uses recipes | none | Course/Module ↔ Recipe |
 | Weekly order = Σ(recipe qty × students), rounded up to packs, × price | none | order generation, split by campus |
 | Head Chef then Purchasing sign-off | none | order status workflow (draft → chef approved → purchasing approved) |
 | Locked cells, only instructors edit quantities | Roles / claims (not enforced) | per-role permissions |
 
+## Decisions
+- 2026-12-14: Level is a property of a Course (`courses.level`, 1–5), not its own entity. Offerings get their level from the course; item level rules (Cuisine "levels allowed") check the course level.
+
 ## Open questions for the client
-- Is "Level" the same as a Course, or an attribute of a course?
 - Do North/South correspond to Locations?
 - Should prices be versioned over time (spreadsheet prices change per term)?
