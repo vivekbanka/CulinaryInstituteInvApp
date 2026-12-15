@@ -57,7 +57,8 @@ RD Restaurant Depot · S Sysco · MF Martin Food · A Amazon · H Hardy's · K K
 - 2026-12-14: Recipes drive ordering for all programs. A recipe lists ingredient quantities per student. On an order request, faculty pick recipes and the number of students (defaulting to the offering's student count). The system calculates the order lines, faculty add any extra items by hand, and then submit. Assumptions: faculty and supervisors can create recipes (faculty edit their own; supervisors edit any); calculated lines aren't edited directly (change the recipe or student count, or add an extra line).
 - 2026-12-14: Faculty need in base units (g, ml, piece); orders go out in purchase packs. Each supplier item defines its pack (order unit such as case, box, bag, bottle, lb, dozen) and the pack's contents in base units, optionally nested (case = 12 × 3 oz). Packs = ceil(need ÷ pack contents) at consolidation, with an optional minimum order and order increment.
 - 2026-12-14: Admin users maintain units, pack types, unit aliases and supplier-item packs in the app (add, edit, deactivate). Base units (g, ml, piece) are system rows and can't be edited. Edits never change past orders: order lines copy the pack contents and label when they're calculated.
+- 2026-12-14: Three roles: Faculty, Director, Admin (`roles.md`). Director is the supervisor: consolidates, finalizes and downloads orders. Admin does everything, including purchasing approval, receiving, prices, master data and users.
 
 ## Open questions for the client
-- Who counts as a supervisor: Head Chef per program, or any user with the supervisor role across programs?
+- One Director per program, or Directors across all programs?
 - Should there be a weekly submission deadline for faculty requests (e.g. Thursday noon for next week)?

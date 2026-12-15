@@ -45,7 +45,7 @@ Schema and role changes need an IES change record (SOC 2).
 - `courses`: add `level` (1–5, checked by the database) and `program_id`; update the Course page
 - `course_offerings` (semester_id, course_id, location_id = North/South, student_count, start_week, end_week)
 - `offering_faculty` (offering_id, user_id): which faculty teach an offering (one or several)
-- Roles seeded: Faculty, Supervisor, Purchasing (claims below); admin assigns faculty to offerings
+- Roles seeded: Faculty, Director, Admin with the claims in `roles.md`; Directors and Admins assign faculty to offerings
 - `item_level_rules` (item_id, level): the Cuisine "levels allowed" rule
 - Frontend pages: Semesters, Offerings
 
@@ -58,7 +58,7 @@ Schema and role changes need an IES change record (SOC 2).
 - Later, optional: recipe sets (the spreadsheet's class modules) to add several recipes at once
 
 ## Phase 4: Faculty requests, consolidation and download (about 3 weeks)
-Roles and claims: Faculty `orders:request_own` · Supervisor `orders:consolidate`, `orders:export` · Purchasing `orders:approve_purchasing`, `prices:write` · Admin everything.
+Roles and claims: see `roles.md` (Faculty requests · Director consolidates, finalizes and exports · Admin also approves for purchasing, receives and sets prices).
 
 **4a. Faculty order requests (about 1 week)**
 - `order_requests` (offering_id, week_no, status draft→submitted→returned→consolidated, submitted_at, return_note). Unique on (offering, week).
@@ -71,18 +71,18 @@ Roles and claims: Faculty `orders:request_own` · Supervisor `orders:consolidate
   4. review and submit
 - Calculated lines are recalculated whenever recipes or student counts change; they're not edited directly
 - Faculty see only offerings they're assigned to (`offering_faculty`), enforced in the queries, not just the UI. Prices are hidden or read-only.
-- Once consolidated, requests are locked. A supervisor can reopen one.
+- Once consolidated, requests are locked. A Director can reopen one.
 
 **4b. Consolidation and download (about 1–1.5 weeks)**
 - `orders` (program_id, semester_id, week_no, status draft→finalized→purchasing_approved→ordered→received or cancelled, consolidated_by/at). Unique on (program, semester, week).
 - `order_lines` (order_id, item_id, location_id, requested_qty, on_hand_used, packs, supplier_item_id, unit_price_snapshot, manual_adjustment, note) and `order_line_sources` (order_line_id, request_line_id) for traceability
-- Supervisor dashboard per program and week: which courses submitted, which are missing; return a request with a note
+- Director dashboard per program and week: which courses submitted, which are missing; return a request with a note
 - "Consolidate" (plain functions): sum submitted lines by item and location → subtract stock on hand → packs = ceil(net / pack_size) → priority-1 supplier → price in effect. The supervisor can adjust lines, and each adjustment is recorded.
 - Download: Excel in the familiar spreadsheet layout (sections, Level 1–5 and North/South columns, packs, supplier, price, totals) plus one sheet per supplier. PDF later if needed. Needs `openpyxl` on the backend (library approval per IES policy).
 - Golden test: requests built from October 2023 WEEK 1 with zero stock must match the spreadsheet
 
 **4c. Purchasing approval and receiving (about 0.5 week)**
-- Purchasing approves the finalized order and marks it ordered
+- Admin approves the finalized order for purchasing and marks it ordered
 - Receiving records the quantity received per line → receive transactions per location
 
 ## Phase 5: Purchasing and automation (about 2 weeks)
