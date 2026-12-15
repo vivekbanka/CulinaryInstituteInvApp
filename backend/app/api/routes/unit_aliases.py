@@ -43,7 +43,7 @@ def _check_target(
 @router.get("/", response_model=UnitAliasesPublic)
 def read_unit_aliases(
     session: SessionDep,
-    current_user: CurrentUser,
+    _current_user: CurrentUser,
     skip: int = 0,
     limit: int = 100,
     search: str | None = None,
@@ -61,14 +61,14 @@ def read_unit_aliases(
 
 
 @router.get("/resolve", response_model=AliasResolution)
-def resolve_text(session: SessionDep, current_user: CurrentUser, text: str) -> Any:
+def resolve_text(session: SessionDep, _current_user: CurrentUser, text: str) -> Any:
     """Test how a spreadsheet unit string would be read."""
     return resolve(session, text)
 
 
 @router.get("/{id}", response_model=UnitAliasPublic)
 def read_unit_alias(
-    session: SessionDep, current_user: CurrentUser, id: uuid.UUID
+    session: SessionDep, _current_user: CurrentUser, id: uuid.UUID
 ) -> Any:
     return get_or_404(session, UnitAlias, id, "Alias")
 

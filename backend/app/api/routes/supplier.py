@@ -2,10 +2,11 @@ import uuid
 from datetime import datetime
 from typing import Any, List, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import SQLModel, Field, Relationship, func, select
 
 from app.api.deps import CurrentUser, SessionDep
+from app.api.permissions import has_permission
 from app.api.listing import apply_sorting, paginate
 from app.models import Message, Suppliers, SuppliersCreate, SuppliersPublic, SuppliersPublicList, SuppliersUpdate
 
@@ -13,6 +14,7 @@ from app.models import Message, Suppliers, SuppliersCreate, SuppliersPublic, Sup
 
 # API Routes
 
+WRITE = [Depends(has_permission("master_data:write"))]
 router = APIRouter(prefix="/suppliers", tags=["Supplier"])
 
 @router.get("/", response_model=SuppliersPublicList)
@@ -39,7 +41,7 @@ def read_suppliers(
     items, total_count = paginate(query, skip, limit)
     return SuppliersPublicList(data=items, count=total_count)
 
-@router.post("/", response_model=SuppliersPublic)
+@router.post("/", response_model=SuppliersPublic, dependencies=WRITE)
 def create_supplier(*, session: SessionDep, current_user: CurrentUser, supplier_in: SuppliersCreate) -> Any:
     """
     Create a new supplier.
@@ -66,7 +68,7 @@ def create_supplier(*, session: SessionDep, current_user: CurrentUser, supplier_
     session.refresh(supplier)
     return supplier
 
-@router.put("/{id}", response_model=SuppliersPublic)
+@router.put("/{id}", response_model=SuppliersPublic, dependencies=WRITE)
 def update_supplier(*, session: SessionDep, current_user: CurrentUser, id: uuid.UUID, supplier_in: SuppliersUpdate) -> Any:
     """
     Update a supplier.
@@ -75,8 +77,6 @@ def update_supplier(*, session: SessionDep, current_user: CurrentUser, id: uuid.
     if not supplier:
         raise HTTPException(status_code=404, detail="Supplier not found")
     
-    if not current_user.is_superuser:
-        raise HTTPException(status_code=403, detail="Not enough permissions")
     
     update_dict = supplier_in.model_dump(exclude_unset=True)
     
@@ -115,7 +115,7 @@ def read_supplier(*, session: SessionDep, current_user: CurrentUser, id: uuid.UU
     
     return supplier
 
-@router.delete("/{id}")
+@router.delete("/{id}", dependencies=WRITE)
 def delete_supplier(
     session: SessionDep, current_user: CurrentUser, id: uuid.UUID
 ) -> Message:
@@ -126,8 +126,6 @@ def delete_supplier(
     if not supplier:
         raise HTTPException(status_code=404, detail="Supplier not found")
     
-    if not current_user.is_superuser:
-        raise HTTPException(status_code=403, detail="Not enough permissions")
     
     supplier.is_active = False
     supplier.updated_at = datetime.now()

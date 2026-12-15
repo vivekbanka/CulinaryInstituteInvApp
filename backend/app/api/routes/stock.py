@@ -78,7 +78,7 @@ def _level_public(session: SessionDep, level: StockLevel) -> StockLevelPublic:
 @router.get("/", response_model=StockLevelsPublic)
 def read_stock_levels(
     session: SessionDep,
-    current_user: CurrentUser,
+    _current_user: CurrentUser,
     skip: int = 0,
     limit: int = 100,
     location_id: uuid.UUID | None = None,
@@ -127,7 +127,7 @@ def read_stock_levels(
 
 @router.put("/par-level", response_model=StockLevelPublic, dependencies=COUNT)
 def set_par_level(
-    session: SessionDep, current_user: CurrentUser, par_in: ParLevelUpdate
+    session: SessionDep, _current_user: CurrentUser, par_in: ParLevelUpdate
 ) -> Any:
     _check_item_location(session, par_in.item_id, par_in.location_id)
     level = lock_level(session, par_in.item_id, par_in.location_id)
@@ -142,7 +142,7 @@ def set_par_level(
 @router.get("/transactions", response_model=StockTransactionsPublic)
 def read_transactions(
     session: SessionDep,
-    current_user: CurrentUser,
+    _current_user: CurrentUser,
     skip: int = 0,
     limit: int = 100,
     item_id: uuid.UUID | None = None,

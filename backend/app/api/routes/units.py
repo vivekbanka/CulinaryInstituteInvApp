@@ -78,7 +78,7 @@ def _editable(unit: Unit) -> None:
 @router.get("/", response_model=UnitsPublic)
 def read_units(
     session: SessionDep,
-    current_user: CurrentUser,
+    _current_user: CurrentUser,
     skip: int = 0,
     limit: int = 100,
     search: str | None = None,
@@ -99,7 +99,7 @@ def read_units(
 
 
 @router.get("/{id}", response_model=UnitPublic)
-def read_unit(session: SessionDep, current_user: CurrentUser, id: uuid.UUID) -> Any:
+def read_unit(session: SessionDep, _current_user: CurrentUser, id: uuid.UUID) -> Any:
     return get_or_404(session, Unit, id, "Unit")
 
 
@@ -118,7 +118,7 @@ def create_unit(
 
 @router.post("/{id}/preview", response_model=list[PackPreviewEntry], dependencies=WRITE)
 def preview_unit_change(
-    session: SessionDep, current_user: CurrentUser, id: uuid.UUID, unit_in: UnitUpdate
+    session: SessionDep, _current_user: CurrentUser, id: uuid.UUID, unit_in: UnitUpdate
 ) -> Any:
     """Supplier items whose pack contents would change if the factor changed."""
     unit = get_or_404(session, Unit, id, "Unit")
@@ -147,7 +147,7 @@ def update_unit(
 
 @router.get("/{id}/usage", response_model=UsagePublic)
 def read_unit_usage(
-    session: SessionDep, current_user: CurrentUser, id: uuid.UUID
+    session: SessionDep, _current_user: CurrentUser, id: uuid.UUID
 ) -> Any:
     return unit_usage(session, get_or_404(session, Unit, id, "Unit"))
 

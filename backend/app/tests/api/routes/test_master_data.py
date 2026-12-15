@@ -32,7 +32,7 @@ def pack_id(db: Session, code: str) -> str:
 
 
 def make_supplier(
-    db: Session, owner_headers: dict[str, str], client: TestClient
+    _db: Session, owner_headers: dict[str, str], client: TestClient
 ) -> str:
     r = client.post(
         f"{API}/suppliers/",
@@ -384,3 +384,13 @@ def test_supplier_code(
     )
     assert r.status_code == 200, r.text
     assert db.exec(select(Suppliers).where(Suppliers.code == code)).one()
+
+
+def test_supplier_writes_need_master_data(client: TestClient, faculty_headers: dict[str, str], admin_headers: dict[str, str]) -> None:
+    body = {"supplier_name": f"s-{random_lower_string()[:8]}"}
+    assert client.post(f"{API}/suppliers/", headers=faculty_headers, json=body).status_code == 403
+    r = client.post(f"{API}/suppliers/", headers=admin_headers, json=body)
+    assert r.status_code == 200
+    sid = r.json()["supplier_id"]
+    assert client.put(f"{API}/suppliers/{sid}", headers=faculty_headers, json={"supplier_name": "x"}).status_code == 403
+    assert client.put(f"{API}/suppliers/{sid}", headers=admin_headers, json={"supplier_name": body["supplier_name"] + "-2"}).status_code == 200

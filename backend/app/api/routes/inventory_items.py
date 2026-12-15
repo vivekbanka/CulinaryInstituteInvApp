@@ -63,7 +63,7 @@ def _supplier_item_public(session: SessionDep, si: SupplierItem) -> SupplierItem
 @router.get("/inventory-items/", response_model=InventoryItemsPublic)
 def read_inventory_items(
     session: SessionDep,
-    current_user: CurrentUser,
+    _current_user: CurrentUser,
     skip: int = 0,
     limit: int = 100,
     search: str | None = None,
@@ -92,7 +92,7 @@ def read_inventory_items(
 
 @router.get("/inventory-items/{id}", response_model=InventoryItemPublic)
 def read_inventory_item(
-    session: SessionDep, current_user: CurrentUser, id: uuid.UUID
+    session: SessionDep, _current_user: CurrentUser, id: uuid.UUID
 ) -> Any:
     return _item_public(session, get_or_404(session, InventoryItem, id, "Item"))
 
@@ -177,7 +177,7 @@ def activate_inventory_item(
 @router.get("/inventory-items/{id}/supplier-items", response_model=SupplierItemsPublic)
 def read_item_supplier_items(
     session: SessionDep,
-    current_user: CurrentUser,
+    _current_user: CurrentUser,
     id: uuid.UUID,
     include_inactive: bool = False,
 ) -> Any:
@@ -304,7 +304,7 @@ def activate_supplier_item(
 
 # --- Prices (history) ---------------------------------------------------------------
 @router.get("/supplier-items/{id}/prices", response_model=SupplierItemPricesPublic)
-def read_prices(session: SessionDep, current_user: CurrentUser, id: uuid.UUID) -> Any:
+def read_prices(session: SessionDep, _current_user: CurrentUser, id: uuid.UUID) -> Any:
     get_or_404(session, SupplierItem, id, "Supplier item")
     rows = session.exec(
         select(SupplierItemPrice)

@@ -14,6 +14,32 @@ import type {
   CourseReadCourseResponse,
   CourseDeleteCourseData,
   CourseDeleteCourseResponse,
+  InventoryItemReadInventoryItemsData,
+  InventoryItemReadInventoryItemsResponse,
+  InventoryItemCreateInventoryItemData,
+  InventoryItemCreateInventoryItemResponse,
+  InventoryItemReadInventoryItemData,
+  InventoryItemReadInventoryItemResponse,
+  InventoryItemUpdateInventoryItemData,
+  InventoryItemUpdateInventoryItemResponse,
+  InventoryItemDeactivateInventoryItemData,
+  InventoryItemDeactivateInventoryItemResponse,
+  InventoryItemActivateInventoryItemData,
+  InventoryItemActivateInventoryItemResponse,
+  InventoryItemReadItemSupplierItemsData,
+  InventoryItemReadItemSupplierItemsResponse,
+  InventoryItemCreateSupplierItemData,
+  InventoryItemCreateSupplierItemResponse,
+  InventoryItemUpdateSupplierItemData,
+  InventoryItemUpdateSupplierItemResponse,
+  InventoryItemDeactivateSupplierItemData,
+  InventoryItemDeactivateSupplierItemResponse,
+  InventoryItemActivateSupplierItemData,
+  InventoryItemActivateSupplierItemResponse,
+  InventoryItemReadPricesData,
+  InventoryItemReadPricesResponse,
+  InventoryItemCreatePriceData,
+  InventoryItemCreatePriceResponse,
   ItemCategoryReadItemCategoriesData,
   ItemCategoryReadItemCategoriesResponse,
   ItemCategoryCreateItemCategoryData,
@@ -63,6 +89,20 @@ import type {
   LoginResetPasswordResponse,
   LoginRecoverPasswordHtmlContentData,
   LoginRecoverPasswordHtmlContentResponse,
+  PackTypeReadPackTypesData,
+  PackTypeReadPackTypesResponse,
+  PackTypeCreatePackTypeData,
+  PackTypeCreatePackTypeResponse,
+  PackTypeReadPackTypeData,
+  PackTypeReadPackTypeResponse,
+  PackTypeUpdatePackTypeData,
+  PackTypeUpdatePackTypeResponse,
+  PackTypeReadPackTypeUsageData,
+  PackTypeReadPackTypeUsageResponse,
+  PackTypeDeactivatePackTypeData,
+  PackTypeDeactivatePackTypeResponse,
+  PackTypeActivatePackTypeData,
+  PackTypeActivatePackTypeResponse,
   PrivateCreateUserData,
   PrivateCreateUserResponse,
   RoleReadRolesData,
@@ -96,6 +136,16 @@ import type {
   SemesterReadSemesterResponse,
   SemesterDeleteSemesterData,
   SemesterDeleteSemesterResponse,
+  StockReadStockLevelsData,
+  StockReadStockLevelsResponse,
+  StockSetParLevelData,
+  StockSetParLevelResponse,
+  StockReadTransactionsData,
+  StockReadTransactionsResponse,
+  StockCreateAdjustmentData,
+  StockCreateAdjustmentResponse,
+  StockCreateStockCountData,
+  StockCreateStockCountResponse,
   SupplierReadSuppliersData,
   SupplierReadSuppliersResponse,
   SupplierCreateSupplierData,
@@ -106,6 +156,36 @@ import type {
   SupplierReadSupplierResponse,
   SupplierDeleteSupplierData,
   SupplierDeleteSupplierResponse,
+  UnitReadUnitsData,
+  UnitReadUnitsResponse,
+  UnitCreateUnitData,
+  UnitCreateUnitResponse,
+  UnitReadUnitData,
+  UnitReadUnitResponse,
+  UnitUpdateUnitData,
+  UnitUpdateUnitResponse,
+  UnitPreviewUnitChangeData,
+  UnitPreviewUnitChangeResponse,
+  UnitReadUnitUsageData,
+  UnitReadUnitUsageResponse,
+  UnitDeactivateUnitData,
+  UnitDeactivateUnitResponse,
+  UnitActivateUnitData,
+  UnitActivateUnitResponse,
+  UnitAliasReadUnitAliasesData,
+  UnitAliasReadUnitAliasesResponse,
+  UnitAliasCreateUnitAliasData,
+  UnitAliasCreateUnitAliasResponse,
+  UnitAliasResolveTextData,
+  UnitAliasResolveTextResponse,
+  UnitAliasReadUnitAliasData,
+  UnitAliasReadUnitAliasResponse,
+  UnitAliasUpdateUnitAliasData,
+  UnitAliasUpdateUnitAliasResponse,
+  UnitAliasDeactivateUnitAliasData,
+  UnitAliasDeactivateUnitAliasResponse,
+  UnitAliasActivateUnitAliasData,
+  UnitAliasActivateUnitAliasResponse,
   UserRoleReadUserRolesData,
   UserRoleReadUserRolesResponse,
   UserRoleCreateUserRoleData,
@@ -130,6 +210,7 @@ import type {
   UsersUpdateUserMeResponse,
   UsersUpdatePasswordMeData,
   UsersUpdatePasswordMeResponse,
+  UsersReadMyPermissionsResponse,
   UsersRegisterUserData,
   UsersRegisterUserResponse,
   UsersReadUserByIdData,
@@ -263,6 +344,321 @@ export class CourseService {
       path: {
         id: data.id,
       },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
+export class InventoryItemService {
+  /**
+   * Read Inventory Items
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @param data.search
+   * @param data.itemSubcategoryId
+   * @param data.includeInactive
+   * @param data.sortBy
+   * @param data.sortOrder
+   * @returns InventoryItemsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readInventoryItems(
+    data: InventoryItemReadInventoryItemsData = {},
+  ): CancelablePromise<InventoryItemReadInventoryItemsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/inventory-items/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+        search: data.search,
+        item_subcategory_id: data.itemSubcategoryId,
+        include_inactive: data.includeInactive,
+        sortBy: data.sortBy,
+        sortOrder: data.sortOrder,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Inventory Item
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns InventoryItemPublic Successful Response
+   * @throws ApiError
+   */
+  public static createInventoryItem(
+    data: InventoryItemCreateInventoryItemData,
+  ): CancelablePromise<InventoryItemCreateInventoryItemResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/inventory-items/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Inventory Item
+   * @param data The data for the request.
+   * @param data.id
+   * @returns InventoryItemPublic Successful Response
+   * @throws ApiError
+   */
+  public static readInventoryItem(
+    data: InventoryItemReadInventoryItemData,
+  ): CancelablePromise<InventoryItemReadInventoryItemResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/inventory-items/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Inventory Item
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns InventoryItemPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateInventoryItem(
+    data: InventoryItemUpdateInventoryItemData,
+  ): CancelablePromise<InventoryItemUpdateInventoryItemResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/inventory-items/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Deactivate Inventory Item
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deactivateInventoryItem(
+    data: InventoryItemDeactivateInventoryItemData,
+  ): CancelablePromise<InventoryItemDeactivateInventoryItemResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/inventory-items/{id}/deactivate",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Activate Inventory Item
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static activateInventoryItem(
+    data: InventoryItemActivateInventoryItemData,
+  ): CancelablePromise<InventoryItemActivateInventoryItemResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/inventory-items/{id}/activate",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Item Supplier Items
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.includeInactive
+   * @returns SupplierItemsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readItemSupplierItems(
+    data: InventoryItemReadItemSupplierItemsData,
+  ): CancelablePromise<InventoryItemReadItemSupplierItemsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/inventory-items/{id}/supplier-items",
+      path: {
+        id: data.id,
+      },
+      query: {
+        include_inactive: data.includeInactive,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Supplier Item
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns SupplierItemPublic Successful Response
+   * @throws ApiError
+   */
+  public static createSupplierItem(
+    data: InventoryItemCreateSupplierItemData,
+  ): CancelablePromise<InventoryItemCreateSupplierItemResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/inventory-items/{id}/supplier-items",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Supplier Item
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns SupplierItemPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateSupplierItem(
+    data: InventoryItemUpdateSupplierItemData,
+  ): CancelablePromise<InventoryItemUpdateSupplierItemResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/supplier-items/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Deactivate Supplier Item
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deactivateSupplierItem(
+    data: InventoryItemDeactivateSupplierItemData,
+  ): CancelablePromise<InventoryItemDeactivateSupplierItemResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/supplier-items/{id}/deactivate",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Activate Supplier Item
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static activateSupplierItem(
+    data: InventoryItemActivateSupplierItemData,
+  ): CancelablePromise<InventoryItemActivateSupplierItemResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/supplier-items/{id}/activate",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Prices
+   * @param data The data for the request.
+   * @param data.id
+   * @returns SupplierItemPricesPublic Successful Response
+   * @throws ApiError
+   */
+  public static readPrices(
+    data: InventoryItemReadPricesData,
+  ): CancelablePromise<InventoryItemReadPricesResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/supplier-items/{id}/prices",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Price
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns SupplierItemPricePublic Successful Response
+   * @throws ApiError
+   */
+  public static createPrice(
+    data: InventoryItemCreatePriceData,
+  ): CancelablePromise<InventoryItemCreatePriceResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/supplier-items/{id}/prices",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
       errors: {
         422: "Validation Error",
       },
@@ -883,6 +1279,174 @@ export class LoginService {
   }
 }
 
+export class PackTypeService {
+  /**
+   * Read Pack Types
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @param data.search
+   * @param data.includeInactive
+   * @param data.sortBy
+   * @param data.sortOrder
+   * @returns PackTypesPublic Successful Response
+   * @throws ApiError
+   */
+  public static readPackTypes(
+    data: PackTypeReadPackTypesData = {},
+  ): CancelablePromise<PackTypeReadPackTypesResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/pack-types/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+        search: data.search,
+        include_inactive: data.includeInactive,
+        sortBy: data.sortBy,
+        sortOrder: data.sortOrder,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Pack Type
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns PackTypePublic Successful Response
+   * @throws ApiError
+   */
+  public static createPackType(
+    data: PackTypeCreatePackTypeData,
+  ): CancelablePromise<PackTypeCreatePackTypeResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/pack-types/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Pack Type
+   * @param data The data for the request.
+   * @param data.id
+   * @returns PackTypePublic Successful Response
+   * @throws ApiError
+   */
+  public static readPackType(
+    data: PackTypeReadPackTypeData,
+  ): CancelablePromise<PackTypeReadPackTypeResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/pack-types/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Pack Type
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns PackTypePublic Successful Response
+   * @throws ApiError
+   */
+  public static updatePackType(
+    data: PackTypeUpdatePackTypeData,
+  ): CancelablePromise<PackTypeUpdatePackTypeResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/pack-types/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Pack Type Usage
+   * @param data The data for the request.
+   * @param data.id
+   * @returns UsagePublic Successful Response
+   * @throws ApiError
+   */
+  public static readPackTypeUsage(
+    data: PackTypeReadPackTypeUsageData,
+  ): CancelablePromise<PackTypeReadPackTypeUsageResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/pack-types/{id}/usage",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Deactivate Pack Type
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deactivatePackType(
+    data: PackTypeDeactivatePackTypeData,
+  ): CancelablePromise<PackTypeDeactivatePackTypeResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/pack-types/{id}/deactivate",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Activate Pack Type
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static activatePackType(
+    data: PackTypeActivatePackTypeData,
+  ): CancelablePromise<PackTypeActivatePackTypeResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/pack-types/{id}/activate",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
 export class PrivateService {
   /**
    * Create User
@@ -1307,6 +1871,131 @@ export class SemesterService {
   }
 }
 
+export class StockService {
+  /**
+   * Read Stock Levels
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @param data.locationId
+   * @param data.search
+   * @param data.belowPar
+   * @returns StockLevelsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readStockLevels(
+    data: StockReadStockLevelsData = {},
+  ): CancelablePromise<StockReadStockLevelsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/stock/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+        location_id: data.locationId,
+        search: data.search,
+        below_par: data.belowPar,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Set Par Level
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns StockLevelPublic Successful Response
+   * @throws ApiError
+   */
+  public static setParLevel(
+    data: StockSetParLevelData,
+  ): CancelablePromise<StockSetParLevelResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/stock/par-level",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Transactions
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @param data.itemId
+   * @param data.locationId
+   * @param data.txnType
+   * @returns StockTransactionsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readTransactions(
+    data: StockReadTransactionsData = {},
+  ): CancelablePromise<StockReadTransactionsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/stock/transactions",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+        item_id: data.itemId,
+        location_id: data.locationId,
+        txn_type: data.txnType,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Adjustment
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns StockTransactionPublic Successful Response
+   * @throws ApiError
+   */
+  public static createAdjustment(
+    data: StockCreateAdjustmentData,
+  ): CancelablePromise<StockCreateAdjustmentResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/stock/adjustments",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Stock Count
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns StockCountResult Successful Response
+   * @throws ApiError
+   */
+  public static createStockCount(
+    data: StockCreateStockCountData,
+  ): CancelablePromise<StockCreateStockCountResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/stock/counts",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
 export class SupplierService {
   /**
    * Read Suppliers
@@ -1424,6 +2113,371 @@ export class SupplierService {
     return __request(OpenAPI, {
       method: "DELETE",
       url: "/api/v1/suppliers/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
+export class UnitService {
+  /**
+   * Read Units
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @param data.search
+   * @param data.dimension
+   * @param data.includeInactive
+   * @param data.sortBy
+   * @param data.sortOrder
+   * @returns UnitsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readUnits(
+    data: UnitReadUnitsData = {},
+  ): CancelablePromise<UnitReadUnitsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/units/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+        search: data.search,
+        dimension: data.dimension,
+        include_inactive: data.includeInactive,
+        sortBy: data.sortBy,
+        sortOrder: data.sortOrder,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Unit
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns UnitPublic Successful Response
+   * @throws ApiError
+   */
+  public static createUnit(
+    data: UnitCreateUnitData,
+  ): CancelablePromise<UnitCreateUnitResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/units/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Unit
+   * @param data The data for the request.
+   * @param data.id
+   * @returns UnitPublic Successful Response
+   * @throws ApiError
+   */
+  public static readUnit(
+    data: UnitReadUnitData,
+  ): CancelablePromise<UnitReadUnitResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/units/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Unit
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns UnitPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateUnit(
+    data: UnitUpdateUnitData,
+  ): CancelablePromise<UnitUpdateUnitResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/units/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Preview Unit Change
+   * Supplier items whose pack contents would change if the factor changed.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns PackPreviewEntry Successful Response
+   * @throws ApiError
+   */
+  public static previewUnitChange(
+    data: UnitPreviewUnitChangeData,
+  ): CancelablePromise<UnitPreviewUnitChangeResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/units/{id}/preview",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Unit Usage
+   * @param data The data for the request.
+   * @param data.id
+   * @returns UsagePublic Successful Response
+   * @throws ApiError
+   */
+  public static readUnitUsage(
+    data: UnitReadUnitUsageData,
+  ): CancelablePromise<UnitReadUnitUsageResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/units/{id}/usage",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Deactivate Unit
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deactivateUnit(
+    data: UnitDeactivateUnitData,
+  ): CancelablePromise<UnitDeactivateUnitResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/units/{id}/deactivate",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Activate Unit
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static activateUnit(
+    data: UnitActivateUnitData,
+  ): CancelablePromise<UnitActivateUnitResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/units/{id}/activate",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
+export class UnitAliasService {
+  /**
+   * Read Unit Aliases
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @param data.search
+   * @param data.includeInactive
+   * @param data.sortBy
+   * @param data.sortOrder
+   * @returns UnitAliasesPublic Successful Response
+   * @throws ApiError
+   */
+  public static readUnitAliases(
+    data: UnitAliasReadUnitAliasesData = {},
+  ): CancelablePromise<UnitAliasReadUnitAliasesResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/unit-aliases/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+        search: data.search,
+        include_inactive: data.includeInactive,
+        sortBy: data.sortBy,
+        sortOrder: data.sortOrder,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Unit Alias
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns UnitAliasPublic Successful Response
+   * @throws ApiError
+   */
+  public static createUnitAlias(
+    data: UnitAliasCreateUnitAliasData,
+  ): CancelablePromise<UnitAliasCreateUnitAliasResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/unit-aliases/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Resolve Text
+   * Test how a spreadsheet unit string would be read.
+   * @param data The data for the request.
+   * @param data.text
+   * @returns AliasResolution Successful Response
+   * @throws ApiError
+   */
+  public static resolveText(
+    data: UnitAliasResolveTextData,
+  ): CancelablePromise<UnitAliasResolveTextResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/unit-aliases/resolve",
+      query: {
+        text: data.text,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Unit Alias
+   * @param data The data for the request.
+   * @param data.id
+   * @returns UnitAliasPublic Successful Response
+   * @throws ApiError
+   */
+  public static readUnitAlias(
+    data: UnitAliasReadUnitAliasData,
+  ): CancelablePromise<UnitAliasReadUnitAliasResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/unit-aliases/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Unit Alias
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns UnitAliasPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateUnitAlias(
+    data: UnitAliasUpdateUnitAliasData,
+  ): CancelablePromise<UnitAliasUpdateUnitAliasResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/unit-aliases/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Deactivate Unit Alias
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deactivateUnitAlias(
+    data: UnitAliasDeactivateUnitAliasData,
+  ): CancelablePromise<UnitAliasDeactivateUnitAliasResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/unit-aliases/{id}/deactivate",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Activate Unit Alias
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static activateUnitAlias(
+    data: UnitAliasActivateUnitAliasData,
+  ): CancelablePromise<UnitAliasActivateUnitAliasResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/unit-aliases/{id}/activate",
       path: {
         id: data.id,
       },
@@ -1716,6 +2770,20 @@ export class UsersService {
       errors: {
         422: "Validation Error",
       },
+    })
+  }
+
+  /**
+   * Read My Permissions
+   * Permissions ("type:value") of the current user, for showing or hiding screens.
+   * Superusers get ["*"]. The server still checks every request.
+   * @returns string Successful Response
+   * @throws ApiError
+   */
+  public static readMyPermissions(): CancelablePromise<UsersReadMyPermissionsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/users/me/permissions",
     })
   }
 

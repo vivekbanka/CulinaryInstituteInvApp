@@ -18,12 +18,19 @@ import { Route as LoginImport } from './routes/login'
 import { Route as LayoutImport } from './routes/_layout'
 import { Route as LayoutIndexImport } from './routes/_layout/index'
 import { Route as LayoutUserroleImport } from './routes/_layout/userrole'
+import { Route as LayoutUnitsImport } from './routes/_layout/units'
+import { Route as LayoutUnitAliasesImport } from './routes/_layout/unit-aliases'
+import { Route as LayoutSuppliersImport } from './routes/_layout/suppliers'
 import { Route as LayoutSubcategoryImport } from './routes/_layout/subcategory'
+import { Route as LayoutStockCountImport } from './routes/_layout/stock-count'
+import { Route as LayoutStockImport } from './routes/_layout/stock'
 import { Route as LayoutSettingsImport } from './routes/_layout/settings'
 import { Route as LayoutRolesclaimsImport } from './routes/_layout/rolesclaims'
 import { Route as LayoutRolesImport } from './routes/_layout/roles'
+import { Route as LayoutPackTypesImport } from './routes/_layout/pack-types'
 import { Route as LayoutLocationImport } from './routes/_layout/location'
 import { Route as LayoutItemsImport } from './routes/_layout/items'
+import { Route as LayoutInventoryImport } from './routes/_layout/inventory'
 import { Route as LayoutCoursesImport } from './routes/_layout/courses'
 import { Route as LayoutCategoryImport } from './routes/_layout/category'
 import { Route as LayoutAdminImport } from './routes/_layout/admin'
@@ -65,8 +72,33 @@ const LayoutUserroleRoute = LayoutUserroleImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 
+const LayoutUnitsRoute = LayoutUnitsImport.update({
+  path: '/units',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
+const LayoutUnitAliasesRoute = LayoutUnitAliasesImport.update({
+  path: '/unit-aliases',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
+const LayoutSuppliersRoute = LayoutSuppliersImport.update({
+  path: '/suppliers',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
 const LayoutSubcategoryRoute = LayoutSubcategoryImport.update({
   path: '/subcategory',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
+const LayoutStockCountRoute = LayoutStockCountImport.update({
+  path: '/stock-count',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
+const LayoutStockRoute = LayoutStockImport.update({
+  path: '/stock',
   getParentRoute: () => LayoutRoute,
 } as any)
 
@@ -85,6 +117,11 @@ const LayoutRolesRoute = LayoutRolesImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 
+const LayoutPackTypesRoute = LayoutPackTypesImport.update({
+  path: '/pack-types',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
 const LayoutLocationRoute = LayoutLocationImport.update({
   path: '/location',
   getParentRoute: () => LayoutRoute,
@@ -92,6 +129,11 @@ const LayoutLocationRoute = LayoutLocationImport.update({
 
 const LayoutItemsRoute = LayoutItemsImport.update({
   path: '/items',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
+const LayoutInventoryRoute = LayoutInventoryImport.update({
+  path: '/inventory',
   getParentRoute: () => LayoutRoute,
 } as any)
 
@@ -146,12 +188,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutCoursesImport
       parentRoute: typeof LayoutImport
     }
+    '/_layout/inventory': {
+      preLoaderRoute: typeof LayoutInventoryImport
+      parentRoute: typeof LayoutImport
+    }
     '/_layout/items': {
       preLoaderRoute: typeof LayoutItemsImport
       parentRoute: typeof LayoutImport
     }
     '/_layout/location': {
       preLoaderRoute: typeof LayoutLocationImport
+      parentRoute: typeof LayoutImport
+    }
+    '/_layout/pack-types': {
+      preLoaderRoute: typeof LayoutPackTypesImport
       parentRoute: typeof LayoutImport
     }
     '/_layout/roles': {
@@ -166,8 +216,28 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSettingsImport
       parentRoute: typeof LayoutImport
     }
+    '/_layout/stock': {
+      preLoaderRoute: typeof LayoutStockImport
+      parentRoute: typeof LayoutImport
+    }
+    '/_layout/stock-count': {
+      preLoaderRoute: typeof LayoutStockCountImport
+      parentRoute: typeof LayoutImport
+    }
     '/_layout/subcategory': {
       preLoaderRoute: typeof LayoutSubcategoryImport
+      parentRoute: typeof LayoutImport
+    }
+    '/_layout/suppliers': {
+      preLoaderRoute: typeof LayoutSuppliersImport
+      parentRoute: typeof LayoutImport
+    }
+    '/_layout/unit-aliases': {
+      preLoaderRoute: typeof LayoutUnitAliasesImport
+      parentRoute: typeof LayoutImport
+    }
+    '/_layout/units': {
+      preLoaderRoute: typeof LayoutUnitsImport
       parentRoute: typeof LayoutImport
     }
     '/_layout/userrole': {
@@ -188,12 +258,19 @@ export const routeTree = rootRoute.addChildren([
     LayoutAdminRoute,
     LayoutCategoryRoute,
     LayoutCoursesRoute,
+    LayoutInventoryRoute,
     LayoutItemsRoute,
     LayoutLocationRoute,
+    LayoutPackTypesRoute,
     LayoutRolesRoute,
     LayoutRolesclaimsRoute,
     LayoutSettingsRoute,
+    LayoutStockRoute,
+    LayoutStockCountRoute,
     LayoutSubcategoryRoute,
+    LayoutSuppliersRoute,
+    LayoutUnitAliasesRoute,
+    LayoutUnitsRoute,
     LayoutUserroleRoute,
     LayoutIndexRoute,
   ]),

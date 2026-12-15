@@ -57,7 +57,7 @@ def pack_type_usage(session: SessionDep, pack_type: PackType) -> UsagePublic:
 @router.get("/", response_model=PackTypesPublic)
 def read_pack_types(
     session: SessionDep,
-    current_user: CurrentUser,
+    _current_user: CurrentUser,
     skip: int = 0,
     limit: int = 100,
     search: str | None = None,
@@ -76,7 +76,7 @@ def read_pack_types(
 
 @router.get("/{id}", response_model=PackTypePublic)
 def read_pack_type(
-    session: SessionDep, current_user: CurrentUser, id: uuid.UUID
+    session: SessionDep, _current_user: CurrentUser, id: uuid.UUID
 ) -> Any:
     return get_or_404(session, PackType, id, "Pack type")
 
@@ -114,7 +114,7 @@ def update_pack_type(
 
 @router.get("/{id}/usage", response_model=UsagePublic)
 def read_pack_type_usage(
-    session: SessionDep, current_user: CurrentUser, id: uuid.UUID
+    session: SessionDep, _current_user: CurrentUser, id: uuid.UUID
 ) -> Any:
     return pack_type_usage(session, get_or_404(session, PackType, id, "Pack type"))
 
