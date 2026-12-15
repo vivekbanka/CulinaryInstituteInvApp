@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -146,6 +147,24 @@ def test_receive_waste_and_negative_guard(
         Decimal(4750),
         Decimal(5000),
     ]
+    first = ledger["data"][0]
+    assert first["item_name"] == item["name"]
+    assert first["base_unit_code"] == "g"
+    assert first["location_name"]
+    assert first["created_by_name"]
+    today = date.today()
+    in_range = client.get(
+        f"{API}/stock/transactions",
+        headers=admin_headers,
+        params={"item_id": item["id"], "date_from": str(today), "date_to": str(today)},
+    ).json()
+    assert in_range["count"] == 2
+    future = client.get(
+        f"{API}/stock/transactions",
+        headers=admin_headers,
+        params={"item_id": item["id"], "date_from": str(today + timedelta(days=1))},
+    ).json()
+    assert future["count"] == 0
 
 
 def test_stock_count_posts_adjustments(

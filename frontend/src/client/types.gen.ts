@@ -486,7 +486,11 @@ export type StockLevelsPublic = {
 export type StockTransactionPublic = {
   id: string
   item_id: string
+  item_code: string
+  item_name: string
+  base_unit_code: string
   location_id: string
+  location_name: string
   qty: string
   balance_after: string
   txn_type: StockTxnType
@@ -495,6 +499,7 @@ export type StockTransactionPublic = {
   note: string | null
   created_at: string
   created_by_id: string | null
+  created_by_name: string | null
 }
 
 export type StockTransactionsPublic = {
@@ -1270,6 +1275,8 @@ export type StockSetParLevelData = {
 export type StockSetParLevelResponse = StockLevelPublic
 
 export type StockReadTransactionsData = {
+  dateFrom?: string | null
+  dateTo?: string | null
   itemId?: string | null
   limit?: number
   locationId?: string | null

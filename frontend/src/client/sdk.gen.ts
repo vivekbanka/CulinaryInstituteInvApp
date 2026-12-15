@@ -1925,12 +1925,15 @@ export class StockService {
 
   /**
    * Read Transactions
+   * Stock history, newest first. date_from and date_to are inclusive.
    * @param data The data for the request.
    * @param data.skip
    * @param data.limit
    * @param data.itemId
    * @param data.locationId
    * @param data.txnType
+   * @param data.dateFrom
+   * @param data.dateTo
    * @returns StockTransactionsPublic Successful Response
    * @throws ApiError
    */
@@ -1946,6 +1949,8 @@ export class StockService {
         item_id: data.itemId,
         location_id: data.locationId,
         txn_type: data.txnType,
+        date_from: data.dateFrom,
+        date_to: data.dateTo,
       },
       errors: {
         422: "Validation Error",

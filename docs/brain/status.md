@@ -20,10 +20,10 @@
 | Inventory items | inventory_items | /inventory-items | /inventory | base unit g/ml/piece; density for mass↔volume |
 | Supplier items (packs) | supplier_items | /inventory-items/{id}/supplier-items, /supplier-items | dialog on /inventory | priority 1/2 (one first choice); `pack_qty_base` computed on server |
 | Prices | supplier_item_prices | /supplier-items/{id}/prices | dialog on /inventory | history kept; one open price; `prices:write` |
-| Stock | stock_levels, stock_transactions, stock_counts | /stock | /stock, /stock-count | ledger is append-only (DB trigger); never below zero |
+| Stock | stock_levels, stock_transactions, stock_counts | /stock | /stock, /stock-history, /stock-count | ledger is append-only (DB trigger); never below zero |
 
 ## Gaps / next likely work
-- Phase 1 leftovers: spreadsheet import script (needs `openpyxl`: IT approval pending), stock history (ledger) page, Playwright tests for the new pages
+- Phase 1 leftovers: spreadsheet import script (needs `openpyxl`: IT approval pending), Playwright tests for the new pages
 - Frontend page for Semesters
 - Phase 2: programs, course level and program, offerings, faculty and director assignment (see roadmap.md)
 
@@ -31,7 +31,7 @@
 - Tests can't build the password-recovery email: `app/email-templates/build/` isn't in the repo (compile the .mjml sources). `test_recovery_password` fails until then.
 - Claim checks (`api/permissions.py`) are enforced on Phase 1 routes and suppliers. Older routes (category, location, courses, roles…) still check only `is_superuser`.
 - Roles Faculty, Director and Admin and their claims are seeded by `core/seed.py` (run by `init_db`), not by a migration.
-- The real `CIL` database is not migrated to Phase 1 yet (run `alembic upgrade head`, then `python app/initial_data.py` to seed).
+- Local `CIL` migrated to Phase 1 and seeded on 2026-12-14 (backup taken first). Other environments: `alembic upgrade head`, then `python app/initial_data.py`.
 - Biome and ruff report many errors in older files; Phase 1 files are clean.
 - The JWT still carries roles/claims, but the server reads claims from the database (the token can be out of date).
 - Older tables name the active flag differently (`location_is_active`, `role_claim_isactive`, `role_is_active`, `item_category_isactive`). New tables use `is_active`.

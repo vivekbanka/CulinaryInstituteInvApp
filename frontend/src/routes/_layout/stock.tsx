@@ -14,7 +14,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { Link as RouterLink, createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
 
 import {
@@ -252,6 +252,17 @@ function Stock() {
                         Set par
                       </Button>
                     )}
+                    <Button size="xs" variant="ghost" asChild>
+                      <RouterLink
+                        to="/stock-history"
+                        search={{
+                          itemId: s.item_id,
+                          locationId: s.location_id,
+                        }}
+                      >
+                        History
+                      </RouterLink>
+                    </Button>
                   </HStack>
                 </Table.Cell>
               </Table.Row>

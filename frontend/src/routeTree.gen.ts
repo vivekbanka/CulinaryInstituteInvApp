@@ -22,6 +22,7 @@ import { Route as LayoutUnitsImport } from './routes/_layout/units'
 import { Route as LayoutUnitAliasesImport } from './routes/_layout/unit-aliases'
 import { Route as LayoutSuppliersImport } from './routes/_layout/suppliers'
 import { Route as LayoutSubcategoryImport } from './routes/_layout/subcategory'
+import { Route as LayoutStockHistoryImport } from './routes/_layout/stock-history'
 import { Route as LayoutStockCountImport } from './routes/_layout/stock-count'
 import { Route as LayoutStockImport } from './routes/_layout/stock'
 import { Route as LayoutSettingsImport } from './routes/_layout/settings'
@@ -89,6 +90,11 @@ const LayoutSuppliersRoute = LayoutSuppliersImport.update({
 
 const LayoutSubcategoryRoute = LayoutSubcategoryImport.update({
   path: '/subcategory',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
+const LayoutStockHistoryRoute = LayoutStockHistoryImport.update({
+  path: '/stock-history',
   getParentRoute: () => LayoutRoute,
 } as any)
 
@@ -224,6 +230,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutStockCountImport
       parentRoute: typeof LayoutImport
     }
+    '/_layout/stock-history': {
+      preLoaderRoute: typeof LayoutStockHistoryImport
+      parentRoute: typeof LayoutImport
+    }
     '/_layout/subcategory': {
       preLoaderRoute: typeof LayoutSubcategoryImport
       parentRoute: typeof LayoutImport
@@ -267,6 +277,7 @@ export const routeTree = rootRoute.addChildren([
     LayoutSettingsRoute,
     LayoutStockRoute,
     LayoutStockCountRoute,
+    LayoutStockHistoryRoute,
     LayoutSubcategoryRoute,
     LayoutSuppliersRoute,
     LayoutUnitAliasesRoute,

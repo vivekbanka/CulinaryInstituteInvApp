@@ -13,6 +13,7 @@ import usePermissions from "@/hooks/usePermissions"
 import {
   FiBox,
   FiClipboard,
+  FiClock,
   FiLayers,
   FiPackage,
   FiTag,
@@ -44,6 +45,7 @@ const SidebarItems = ({ onClose }: SidebarItemsProps) => {
   const inventory: Item[] = [
     { icon: FiBox, title: "Inventory Items", path: "/inventory" },
     { icon: FiLayers, title: "Stock", path: "/stock" },
+    { icon: FiClock, title: "Stock History", path: "/stock-history" },
     ...(can("stock:count")
       ? [{ icon: FiClipboard, title: "Stock Count", path: "/stock-count" }]
       : []),

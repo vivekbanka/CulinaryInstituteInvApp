@@ -1,4 +1,5 @@
 import uuid
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -23,6 +24,7 @@ from app.models import (
     StockTransactionsPublic,
     StockTxnType,
     Unit,
+    User,
     _now,
 )
 from app.services.stock import (
@@ -139,6 +141,38 @@ def set_par_level(
     return _level_public(session, level)
 
 
+def _txn_rows(session: SessionDep, stmt: Any) -> list[StockTransactionPublic]:
+    """Turn (txn, item, unit, location, user) rows into readable history rows."""
+    out = []
+    for txn, item, unit, loc, user in session.exec(stmt).all():
+        out.append(
+            StockTransactionPublic(
+                **txn.model_dump(),
+                item_code=item.code,
+                item_name=item.name,
+                base_unit_code=unit.code,
+                location_name=loc.location_name,
+                created_by_name=(user.full_name or user.email) if user else None,
+            )
+        )
+    return out
+
+
+def _txn_select() -> Any:
+    return (
+        select(StockTransaction, InventoryItem, Unit, Locations, User)
+        .join(InventoryItem, col(InventoryItem.id) == StockTransaction.item_id)
+        .join(Unit, col(Unit.id) == InventoryItem.base_unit_id)
+        .join(Locations, col(Locations.location_id) == StockTransaction.location_id)
+        .outerjoin(User, col(User.id) == StockTransaction.created_by_id)
+    )
+
+
+def _day_start(d: date) -> datetime:
+    # created_at is stored as naive server-local time (models._now)
+    return datetime.combine(d, time.min)
+
+
 @router.get("/transactions", response_model=StockTransactionsPublic)
 def read_transactions(
     session: SessionDep,
@@ -148,22 +182,34 @@ def read_transactions(
     item_id: uuid.UUID | None = None,
     location_id: uuid.UUID | None = None,
     txn_type: StockTxnType | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
 ) -> Any:
-    stmt = select(StockTransaction)
-    count_stmt = select(func.count()).select_from(StockTransaction)
-    for cond in [
+    """Stock history, newest first. date_from and date_to are inclusive."""
+    conds = [
         StockTransaction.item_id == item_id if item_id else None,
         StockTransaction.location_id == location_id if location_id else None,
         StockTransaction.txn_type == txn_type if txn_type else None,
-    ]:
+        col(StockTransaction.created_at) >= _day_start(date_from)
+        if date_from
+        else None,
+        col(StockTransaction.created_at) < _day_start(date_to + timedelta(days=1))
+        if date_to
+        else None,
+    ]
+    stmt = _txn_select()
+    count_stmt = select(func.count()).select_from(StockTransaction)
+    for cond in conds:
         if cond is not None:
             stmt, count_stmt = stmt.where(cond), count_stmt.where(cond)
-    rows = session.exec(
+    stmt = (
         stmt.order_by(col(StockTransaction.created_at).desc())
         .offset(max(skip, 0))
         .limit(min(max(limit, 0), 500))
-    ).all()
-    return StockTransactionsPublic(data=rows, count=session.exec(count_stmt).one())
+    )
+    return StockTransactionsPublic(
+        data=_txn_rows(session, stmt), count=session.exec(count_stmt).one()
+    )
 
 
 @router.post("/adjustments", response_model=StockTransactionPublic)
@@ -194,7 +240,7 @@ def create_adjustment(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     commit_or_409(session)
     session.refresh(txn)
-    return txn
+    return _txn_rows(session, _txn_select().where(StockTransaction.id == txn.id))[0]
 
 
 @router.post("/counts", response_model=StockCountResult, dependencies=COUNT)

@@ -1053,7 +1053,11 @@ class StockTransaction(SQLModel, table=True):
 class StockTransactionPublic(SQLModel):
     id: uuid.UUID
     item_id: uuid.UUID
+    item_code: str
+    item_name: str
+    base_unit_code: str
     location_id: uuid.UUID
+    location_name: str
     qty: Decimal
     balance_after: Decimal
     txn_type: StockTxnType
@@ -1062,6 +1066,7 @@ class StockTransactionPublic(SQLModel):
     note: str | None
     created_at: datetime
     created_by_id: uuid.UUID | None
+    created_by_name: str | None
 
 
 class StockTransactionsPublic(SQLModel):
