@@ -28,7 +28,7 @@ RD Restaurant Depot · S Sysco · MF Martin Food · A Amazon · H Hardy's · K K
 |---|---|---|
 | Ingredient (unit, pack size, order unit, price, section) | ItemCategory / ItemSubCategory | Inventory item model linked to category |
 | First and second supplier | Suppliers API (no page) | item ↔ supplier link with priority |
-| Levels, student counts, North/South campus | Semesters, Courses, Locations | `level` (1–5) field on Course; offering = course × semester × campus with student count |
+| Levels, student counts, North/South campus | Semesters, Courses, Locations | `level` (1–5) field on Course; offering = course × semester × location (North/South) with student count |
 | Recipe: ingredient quantity per student | none | Recipe and RecipeIngredient |
 | Class uses recipes | none | Course/Module ↔ Recipe |
 | Weekly order = Σ(recipe qty × students), rounded up to packs, × price | none | order generation, split by campus |
@@ -37,7 +37,7 @@ RD Restaurant Depot · S Sysco · MF Martin Food · A Amazon · H Hardy's · K K
 
 ## Decisions
 - 2026-12-14: Level is a property of a Course (`courses.level`, 1–5), not its own entity. Offerings get their level from the course; item level rules (Cuisine "levels allowed") check the course level.
+- 2026-12-14: North and South are Locations (areas) within the same single campus. They are rows in the existing `locations` table; no campus entity is needed. Offerings get a `location_id`; order packs are rounded up per location, as in the spreadsheet.
 
 ## Open questions for the client
-- Do North/South correspond to Locations?
 - Should prices be versioned over time (spreadsheet prices change per term)?
