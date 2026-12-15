@@ -47,7 +47,6 @@ class UpdatePassword(SQLModel):
 class User(UserBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     hashed_password: str
-    items: list["Item"] = Relationship(back_populates="owner", cascade_delete=True)
 
 
 # Properties to return via API, id is always required
@@ -57,43 +56,6 @@ class UserPublic(UserBase):
 
 class UsersPublic(SQLModel):
     data: list[UserPublic]
-    count: int
-
-
-# Shared properties
-class ItemBase(SQLModel):
-    title: str = Field(min_length=1, max_length=255)
-    description: str | None = Field(default=None, max_length=255)
-
-
-# Properties to receive on item creation
-class ItemCreate(ItemBase):
-    pass
-
-
-# Properties to receive on item update
-class ItemUpdate(ItemBase):
-    title: str | None = Field(default=None, min_length=1, max_length=255)  # type: ignore
-
-
-# Database model, database table inferred from class name
-class Item(ItemBase, table=True):
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    title: str = Field(max_length=255)
-    owner_id: uuid.UUID = Field(
-        foreign_key="user.id", nullable=False, ondelete="CASCADE"
-    )
-    owner: User | None = Relationship(back_populates="items")
-
-
-# Properties to return via API, id is always required
-class ItemPublic(ItemBase):
-    id: uuid.UUID
-    owner_id: uuid.UUID
-
-
-class ItemsPublic(SQLModel):
-    data: list[ItemPublic]
     count: int
 
 
@@ -1471,6 +1433,9 @@ class OrderRequest(AuditFields, table=True):
     submitted_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
     return_note: str | None = Field(default=None, max_length=1000)
     order_id: uuid.UUID | None = Field(default=None, foreign_key="orders.id", index=True)
+    # Set when the week's use was taken out of stock (Phase 5 consumption).
+    consumed_at: datetime | None = None
+    consumed_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
 
 
 class OrderRequestRecipe(AuditFields, table=True):
@@ -1578,6 +1543,9 @@ class OrderLine(AuditFields, table=True):
     manual_adjustment: bool = Field(default=False)
     note: str | None = Field(default=None, max_length=500)
     received_packs: Decimal = Field(default=Decimal(0), **QTY)
+    purchase_order_id: uuid.UUID | None = Field(
+        default=None, foreign_key="purchase_orders.id", index=True
+    )
 
 
 class OrderLineSource(SQLModel, table=True):
@@ -1796,3 +1764,230 @@ class ReceiveIn(SQLModel):
 
 class OrderNoteIn(SQLModel):
     note: str | None = Field(default=None, max_length=1000)
+
+
+# --- Phase 5: purchase orders -----------------------------------------------------------
+class PurchaseOrderStatus(str, enum.Enum):
+    draft = "draft"
+    sent = "sent"
+    cancelled = "cancelled"
+
+
+class PurchaseOrder(AuditFields, table=True):
+    """One supplier's share of the approved orders of a semester week. Its lines are
+    the order lines pointing to it (order_lines.purchase_order_id)."""
+
+    __tablename__ = "purchase_orders"
+    __table_args__ = (
+        sa.CheckConstraint("week_no >= 1", name="ck_purchase_orders_week"),
+        sa.CheckConstraint(
+            "status in ('draft','sent','cancelled')", name="ck_purchase_orders_status"
+        ),
+        sa.Index(
+            "uq_purchase_orders_draft_supplier_week",
+            "supplier_id",
+            "semester_id",
+            "week_no",
+            unique=True,
+            postgresql_where=sa.text("status = 'draft'"),
+        ),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    number: int | None = Field(
+        default=None,
+        sa_column=sa.Column(
+            sa.Integer, sa.Identity(start=1001), unique=True, nullable=False
+        ),
+    )
+    supplier_id: uuid.UUID = Field(foreign_key="suppliers.supplier_id", index=True)
+    semester_id: uuid.UUID = Field(foreign_key="semesters.semester_id", index=True)
+    week_no: int = Field(ge=1)
+    status: PurchaseOrderStatus = Field(
+        default=PurchaseOrderStatus.draft, sa_type=sa.String(20)
+    )
+    expected_date: date | None = None
+    sent_at: datetime | None = None
+    sent_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+    note: str | None = Field(default=None, max_length=1000)
+
+
+class PurchaseOrderGenerateIn(SQLModel):
+    semester_id: uuid.UUID
+    week_no: int = Field(ge=1)
+
+
+class PurchaseOrderUpdate(SQLModel):
+    expected_date: date | None = None
+    note: str | None = Field(default=None, max_length=1000)
+
+
+class PurchaseOrderLinePublic(SQLModel):
+    order_line_id: uuid.UUID
+    order_id: uuid.UUID
+    program_name: str
+    item_code: str
+    item_name: str
+    location_name: str
+    supplier_sku: str | None
+    pack_label: str | None
+    packs: Decimal
+    received_packs: Decimal
+    unit_price: Decimal | None
+    line_cost: Decimal | None
+
+
+class PurchaseOrderPublic(SQLModel):
+    id: uuid.UUID
+    number: int
+    supplier_id: uuid.UUID
+    supplier_name: str
+    supplier_code: str | None
+    semester_id: uuid.UUID
+    semester_name: str
+    week_no: int
+    status: PurchaseOrderStatus
+    expected_date: date | None
+    sent_at: datetime | None
+    note: str | None
+    created_at: datetime
+    line_count: int
+    total_cost: Decimal
+    fully_received: bool
+
+
+class PurchaseOrderDetail(PurchaseOrderPublic):
+    lines: list[PurchaseOrderLinePublic] = []
+    supplier_email: str | None = None
+    supplier_phone: str | None = None
+    supplier_contact: str | None = None
+
+
+class PurchaseOrdersPublic(SQLModel):
+    data: list[PurchaseOrderPublic]
+    count: int
+
+
+class PurchaseOrderGenerateResult(SQLModel):
+    purchase_orders: list[PurchaseOrderPublic]
+    lines_assigned: int
+    lines_without_supplier: int
+
+
+# --- Phase 5: consumption -------------------------------------------------------------------
+class ConsumptionRow(SQLModel):
+    request_id: uuid.UUID
+    program_name: str
+    course_name: str
+    course_level: int | None
+    location_name: str
+    semester_name: str
+    week_no: int
+    week_ends: date
+    order_status: OrderStatus | None
+    state: str  # waiting_delivery | due | upcoming | consumed
+    consumed_at: datetime | None = None
+    required_lines: int = 0
+    shortfall_lines: int = 0
+
+
+class ConsumptionList(SQLModel):
+    data: list[ConsumptionRow]
+    count: int
+
+
+class ConsumptionResult(SQLModel):
+    requests_consumed: int
+    transactions: int
+    shortfall_lines: int
+
+
+# --- Phase 5: transfers between locations -----------------------------------------------
+class StockTransfer(AuditFields, table=True):
+    __tablename__ = "stock_transfers"
+    __table_args__ = (
+        sa.CheckConstraint(
+            "from_location_id <> to_location_id", name="ck_stock_transfers_locations"
+        ),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    from_location_id: uuid.UUID = Field(foreign_key="locations.location_id")
+    to_location_id: uuid.UUID = Field(foreign_key="locations.location_id")
+    note: str | None = Field(default=None, max_length=500)
+
+
+class StockTransferLine(SQLModel, table=True):
+    __tablename__ = "stock_transfer_lines"
+    __table_args__ = (
+        sa.CheckConstraint("qty > 0", name="ck_stock_transfer_lines_qty"),
+        sa.UniqueConstraint("transfer_id", "item_id", name="uq_stock_transfer_lines"),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    transfer_id: uuid.UUID = Field(foreign_key="stock_transfers.id", index=True)
+    item_id: uuid.UUID = Field(foreign_key="inventory_items.id")
+    qty: Decimal = Field(gt=0, **QTY)  # base unit
+
+
+class StockTransferLineIn(SQLModel):
+    item_id: uuid.UUID
+    qty: Decimal = Field(gt=0, **QTY)
+
+
+class StockTransferIn(SQLModel):
+    from_location_id: uuid.UUID
+    to_location_id: uuid.UUID
+    note: str | None = Field(default=None, max_length=500)
+    lines: list[StockTransferLineIn] = Field(min_length=1, max_length=500)
+
+
+class StockTransferLinePublic(SQLModel):
+    item_id: uuid.UUID
+    item_code: str
+    item_name: str
+    base_unit_code: str
+    qty: Decimal
+
+
+class StockTransferPublic(SQLModel):
+    id: uuid.UUID
+    from_location_name: str
+    to_location_name: str
+    note: str | None
+    created_at: datetime
+    created_by: PersonRef | None = None
+    lines: list[StockTransferLinePublic] = []
+
+
+class StockTransfersPublic(SQLModel):
+    data: list[StockTransferPublic]
+    count: int
+
+
+# --- Phase 5: dashboard ---------------------------------------------------------------------
+class CostRow(SQLModel):
+    """Order cost for one week, program, course level and location (packs × price;
+    a line shared by several levels is split by requested quantity)."""
+
+    week_no: int
+    program_id: uuid.UUID
+    program_name: str
+    level: int | None
+    location_name: str
+    cost: Decimal
+
+
+class CostReport(SQLModel):
+    semester_id: uuid.UUID
+    rows: list[CostRow]
+    total: Decimal
+
+
+class PriceChange(SQLModel):
+    supplier_item_id: uuid.UUID
+    item_code: str
+    item_name: str
+    supplier_name: str
+    pack_label: str | None
+    old_price: Decimal
+    new_price: Decimal
+    change_pct: Decimal
+    effective_from: date

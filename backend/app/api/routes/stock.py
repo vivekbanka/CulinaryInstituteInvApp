@@ -22,6 +22,12 @@ from app.models import (
     StockTransaction,
     StockTransactionPublic,
     StockTransactionsPublic,
+    StockTransfer,
+    StockTransferIn,
+    StockTransferLine,
+    StockTransferLinePublic,
+    StockTransferPublic,
+    StockTransfersPublic,
     StockTxnType,
     Unit,
     User,
@@ -32,10 +38,13 @@ from app.services.stock import (
     lock_level,
     post_transaction,
     record_stock_count,
+    transfer_stock,
 )
+from app.services.academic import people
 
 router = APIRouter(prefix="/stock", tags=["Stock"])
 COUNT = [Depends(has_permission("stock:count"))]
+TRANSFER = [Depends(has_permission("stock:transfer"))]
 
 # Which permission may post which transaction type by hand. Others come from
 # orders and transfers in later phases.
@@ -264,3 +273,108 @@ def create_stock_count(
     return StockCountResult(
         stock_count_id=count.id, adjusted=adjusted, unchanged=unchanged
     )
+
+
+# --- transfers between locations (Phase 5) -------------------------------------------------
+def _transfer_publics(
+    session: SessionDep, transfers: list[StockTransfer]
+) -> list[StockTransferPublic]:
+    if not transfers:
+        return []
+    lines = session.exec(
+        select(StockTransferLine).where(
+            col(StockTransferLine.transfer_id).in_([t.id for t in transfers])
+        )
+    ).all()
+    items = {
+        i.id: i
+        for i in session.exec(
+            select(InventoryItem).where(
+                col(InventoryItem.id).in_({ln.item_id for ln in lines} or {uuid.uuid4()})
+            )
+        ).all()
+    }
+    units = {u.id: u.code for u in session.exec(select(Unit)).all()}
+    locations = {
+        loc.location_id: loc.location_name
+        for loc in session.exec(select(Locations)).all()
+    }
+    refs = people(session, [t.created_by_id for t in transfers if t.created_by_id])
+    by_transfer: dict[uuid.UUID, list[StockTransferLinePublic]] = {
+        t.id: [] for t in transfers
+    }
+    for ln in lines:
+        item = items[ln.item_id]
+        by_transfer[ln.transfer_id].append(
+            StockTransferLinePublic(
+                item_id=item.id,
+                item_code=item.code,
+                item_name=item.name,
+                base_unit_code=units.get(item.base_unit_id, ""),
+                qty=ln.qty,
+            )
+        )
+    return [
+        StockTransferPublic(
+            id=t.id,
+            from_location_name=locations.get(t.from_location_id, ""),
+            to_location_name=locations.get(t.to_location_id, ""),
+            note=t.note,
+            created_at=t.created_at,
+            created_by=refs.get(t.created_by_id) if t.created_by_id else None,
+            lines=sorted(by_transfer[t.id], key=lambda x: x.item_name.lower()),
+        )
+        for t in transfers
+    ]
+
+
+@router.get("/transfers", response_model=StockTransfersPublic)
+def read_transfers(
+    session: SessionDep,
+    _current_user: CurrentUser,
+    skip: int = 0,
+    limit: int = 50,
+    location_id: uuid.UUID | None = None,
+) -> Any:
+    """Transfers between locations, newest first (from or to `location_id`)."""
+    stmt = select(StockTransfer)
+    count_stmt = select(func.count()).select_from(StockTransfer)
+    if location_id:
+        cond = (StockTransfer.from_location_id == location_id) | (
+            StockTransfer.to_location_id == location_id
+        )
+        stmt, count_stmt = stmt.where(cond), count_stmt.where(cond)
+    rows = session.exec(
+        stmt.order_by(col(StockTransfer.created_at).desc())
+        .offset(max(skip, 0))
+        .limit(min(max(limit, 0), 500))
+    ).all()
+    return StockTransfersPublic(
+        data=_transfer_publics(session, list(rows)),
+        count=session.exec(count_stmt).one(),
+    )
+
+
+@router.post("/transfers", response_model=StockTransferPublic, dependencies=TRANSFER)
+def create_transfer(
+    session: SessionDep, current_user: CurrentUser, body: StockTransferIn
+) -> Any:
+    """Move stock from one location to another (e.g. North → South) in one step."""
+    for ln in body.lines:
+        _check_item_location(session, ln.item_id, body.from_location_id)
+    _check_item_location(session, body.lines[0].item_id, body.to_location_id)
+    try:
+        transfer = transfer_stock(
+            session,
+            from_location_id=body.from_location_id,
+            to_location_id=body.to_location_id,
+            lines=[(ln.item_id, ln.qty) for ln in body.lines],
+            user_id=current_user.id,
+            note=body.note.strip() if body.note else None,
+        )
+    except StockError as exc:
+        session.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    commit_or_409(session)
+    session.refresh(transfer)
+    return _transfer_publics(session, [transfer])[0]

@@ -46,6 +46,7 @@ from app.services.academic import (
     item_allowed_for_level,
 )
 from app.services.prices import price_on
+from app.services.purchasing import PurchasingError, release_order
 from app.services.recipes import (
     RecipeError,
     ingredient_base_qty,
@@ -483,6 +484,10 @@ def cancel(session: Session, order: Order, user_id: uuid.UUID) -> None:
         Decimal(ln.received_packs) > 0 for ln in active_order_lines(session, order.id)
     ):
         raise OrderError("Deliveries were already recorded for this order")
+    try:
+        release_order(session, order, user_id)
+    except PurchasingError as exc:
+        raise OrderError(str(exc)) from exc
     release_requests(session, order, user_id, RequestStatus.submitted)
     order.status = OrderStatus.cancelled
     order.updated_at, order.updated_by_id = _now(), user_id

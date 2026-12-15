@@ -50,6 +50,8 @@ class Settings(BaseSettings):
         ]
 
     PROJECT_NAME: str
+    # Minutes between runs of the consumption job (app/jobs.py); 0 turns it off.
+    CONSUMPTION_JOB_MINUTES: int = 60
     SENTRY_DSN: HttpUrl | None = None
     POSTGRES_SERVER: str = "localhost"
     POSTGRES_PORT: int = 5432

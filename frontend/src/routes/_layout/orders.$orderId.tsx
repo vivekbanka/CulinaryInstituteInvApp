@@ -218,6 +218,17 @@ function OrderPage() {
               <FiDownload /> Download (.xlsx)
             </Button>
           )}
+          {["purchasing_approved", "ordered", "received"].includes(s) &&
+            (can("orders:approve_purchasing") || can("stock:receive")) && (
+              <Button size="sm" variant="outline" asChild>
+                <RouterLink
+                  to="/purchase-orders"
+                  search={{ semesterId: o.semester_id, week: o.week_no }}
+                >
+                  Purchase orders
+                </RouterLink>
+              </Button>
+            )}
           {s === "ordered" && can("stock:receive") && (
             <Button size="sm" onClick={() => setReceiving(true)}>
               Record delivery

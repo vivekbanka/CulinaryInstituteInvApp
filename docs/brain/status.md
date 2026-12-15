@@ -1,12 +1,11 @@
-# Status (as of 2026-12-15, branch feature/phase4-orders)
+# Status (as of 2026-12-15, branch feature/phase5-purchasing)
 
 ## Modules
 | Module | Table | API prefix | FE page | Notes |
 |---|---|---|---|---|
 | Users/Auth | user | /users, /login | /admin, /settings | template |
-| Items | item | /items | /items | template stub (title/description/owner), not real inventory yet |
-| Item Category | itemcategory | /itemsCategory | /category | has search; seed: `postgres/ItemCategory.py` |
-| Item Sub Category | itemsubcategory | /itemsSubCategory | /subcategory | sidebar link commented out |
+| Item Category | itemcategory | /itemsCategory | /category | "Item Categories" under Inventory (superuser only); has search; seed: `postgres/ItemCategory.py` |
+| Item Sub Category | itemsubcategory | /itemsSubCategory | /subcategory | "Item Subcategories" under Inventory (superuser only) |
 | Roles | roles | /roles | /roles | |
 | Role Claims | roleclaims | /role-claims | /rolesclaims | |
 | User Roles | userrole | /userroles | /userrole | |
@@ -27,13 +26,17 @@
 | Recipes | recipes, recipe_ingredients | /recipes | /recipes, /recipes/$recipeId | `recipes:read`; owner edits with `write_own`, `write_any` edits all; ingredient grid saved as a whole; totals for N students |
 | Order requests | order_requests, order_request_recipes, order_request_lines | /order-requests | /my-courses, /requests/$requestId | one per offering and week (unique while active); recipe lines recalculated, manual lines checked against level rules; no prices |
 | Orders | orders, order_lines, order_line_sources, order_line_adjustments | /orders | /order-board, /orders, /orders/$orderId | one per program, semester, week (unless cancelled); consolidate, adjust, finalize, .xlsx download, approve, mark ordered, receive |
+| Purchase orders | purchase_orders (+ order_lines.purchase_order_id) | /purchase-orders | /purchase-orders, /purchase-orders/$poId | one draft per supplier, semester, week across programs; send, cancel, .xlsx |
+| Consumption | order_requests.consumed_at | /consumption | /consumption | finished weeks → consume transactions; hourly job |
+| Transfers | stock_transfers, stock_transfer_lines | /stock/transfers | /stock-transfers | transfer_out + transfer_in in one transaction |
+| Dashboard | – | /dashboard/costs, /dashboard/price-changes | / | cost by week, program, level, location; low stock; price changes |
 
 ## Gaps / next likely work
 - Spreadsheet import: done (`docs/brain/import.md`). Supplier `TBD` (Cuisine items) and the 125 review rows need an Admin.
 - Playwright tests for the new pages
 - Phase 3 leftovers: optional recipe sets
 - Phase 4 leftovers: golden test against the October 2023 WEEK 1 sheet (needs the workbook, kept outside the repo); PDF download if wanted
-- Phase 5: purchase orders per supplier, automatic consume transactions, North↔South transfers, dashboards (see roadmap.md)
+- Phase 5 leftovers: receiving per purchase order (today deliveries are recorded on each order); undo a consumption (today: stock count)
 - Existing courses have no program or level yet: set them on the Courses page (Directors can't edit a course without a program; Admin can)
 
 ## Known issues
@@ -91,3 +94,19 @@
 - Frontend: My Courses (week chips per offering), request page, Order Board, Orders list, order page (adjust, workflow buttons, record delivery, download). Sidebar group "Ordering".
 - Tests: `test_orders.py` (141 pass, excluding the known recovery-email failure)
 - Local `CIL` not migrated yet: back up, then `uv run alembic upgrade head`
+
+## Template items removed (2026-12-15)
+- The starter template's Items feature is gone: `/items` page and API, `crud.create_item`, the `Item` models and tests. Migration c12333054c7c drops the empty `item` table. Real items are `inventory_items`.
+- Sidebar: "Item Categories" and "Item Subcategories" moved into the Inventory group
+
+## Phase 5 (feature/phase5-purchasing)
+- Migration 3d31fd2e6048: purchase_orders (number from an identity column, starts at 1001), order_lines.purchase_order_id, order_requests.consumed_at/by, stock_transfers, stock_transfer_lines. Needs an IES change record.
+- New claim `stock:transfer` (Director, Admin), seeded by `core/seed.py`: run `python app/initial_data.py` in existing environments
+- `services/purchasing.py`: `generate` puts the week's unassigned lines (packs > 0, approved orders, all programs) on one draft PO per supplier; `send` → order becomes `ordered` once all its supplier lines are on sent POs; `cancel` releases the lines. Cancelling an order takes its lines off draft POs and is refused once a PO was sent. "Mark ordered" still works without POs.
+- `services/consumption.py`: week N ends on semester start + 7N − 1 days; due the day after, once the order is received. Consumes all active request lines (recipe and manual) at the offering's location, never below zero: the missing part is a shortfall (shown on the page, fix with a stock count). Once per request. Directors can consume one request early (order ordered or received).
+- `app/jobs.py`: consumption loop started in `main.py` lifespan every `CONSUMPTION_JOB_MINUTES` (default 60, 0 = off; not started on a `_test` database). Safe with several workers (row locks with skip locked). Run once: `python -m app.jobs`.
+- `services/stock.transfer_stock`: refuses moving more than is on hand; locks in a fixed order
+- Dashboard costs: packs × frozen price of non-cancelled orders; a line shared by levels is split by requested quantity. Same price visibility as orders (Directors their programs, Admin all; Faculty 403).
+- Frontend: Purchase Orders (list, create for week, detail with deliver-by date, note, send, cancel, download), Consumption, Stock Transfers, Dashboard at `/` (CSS bars, no chart library); order page links to its week's POs
+- Tests: `test_purchasing.py` (144 pass, excluding the known recovery-email failure)
+- Local `CIL` not migrated yet: back up, then `uv run alembic upgrade head` and `python app/initial_data.py`

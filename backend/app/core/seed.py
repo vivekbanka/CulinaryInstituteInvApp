@@ -97,6 +97,7 @@ ROLE_CLAIMS = {
         "orders:consolidate",
         "orders:export",
         "stock:count",
+        "stock:transfer",
         "academic:write",
     ],
     "Admin": [
@@ -111,6 +112,7 @@ ROLE_CLAIMS = {
         "orders:approve_purchasing",
         "stock:receive",
         "stock:count",
+        "stock:transfer",
         "prices:write",
         "master_data:write",
         "academic:write",

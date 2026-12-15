@@ -363,7 +363,7 @@ import {
     return (
       <Container maxW="full">
         <Heading size="lg" pt={12}>
-          Subcategory Management
+          Item Subcategories
         </Heading>
         <AddSubcategory preselectedCategoryId={categoryId} />
         <SubcategoryTable />

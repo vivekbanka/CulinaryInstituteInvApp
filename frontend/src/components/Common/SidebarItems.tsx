@@ -8,17 +8,20 @@ import {
   FiBook,
   FiBookOpen,
   FiBox,
-  FiBriefcase,
   FiCalendar,
   FiCheckSquare,
   FiChevronDown,
   FiChevronRight,
   FiClipboard,
   FiClock,
+  FiCoffee,
   FiEdit3,
+  FiFileText,
+  FiGrid,
   FiHome,
   FiLayers,
   FiPackage,
+  FiRepeat,
   FiSettings,
   FiShoppingCart,
   FiTag,
@@ -62,8 +65,6 @@ function useNavGroups(): Group[] {
     { icon: FiSettings, title: "User Settings", path: "/settings" },
     ...(currentUser?.is_superuser
       ? [
-          { icon: FiBriefcase, title: "Items", path: "/items" },
-          { icon: BiCategoryAlt, title: "Category", path: "/category" },
           { icon: FaLocationDot, title: "Location", path: "/location" },
           { icon: FaUsersCog, title: "Roles", path: "/roles" },
           {
@@ -100,15 +101,39 @@ function useNavGroups(): Group[] {
     can("stock:receive")
       ? [{ icon: FiShoppingCart, title: "Orders", path: "/orders" }]
       : []),
+    ...(can("orders:approve_purchasing") || can("stock:receive")
+      ? [
+          {
+            icon: FiFileText,
+            title: "Purchase Orders",
+            path: "/purchase-orders",
+          },
+        ]
+      : []),
   ]
   const inventory: Item[] = [
     { icon: FiBox, title: "Inventory Items", path: "/inventory" },
     { icon: FiLayers, title: "Stock", path: "/stock" },
     { icon: FiClock, title: "Stock History", path: "/stock-history" },
     ...(can("stock:count")
-      ? [{ icon: FiClipboard, title: "Stock Count", path: "/stock-count" }]
+      ? [
+          { icon: FiClipboard, title: "Stock Count", path: "/stock-count" },
+          { icon: FiCoffee, title: "Consumption", path: "/consumption" },
+        ]
       : []),
+    { icon: FiRepeat, title: "Stock Transfers", path: "/stock-transfers" },
     { icon: FiTruck, title: "Suppliers", path: "/suppliers" },
+    // Category writes are still superuser-only on the server.
+    ...(currentUser?.is_superuser
+      ? [
+          { icon: BiCategoryAlt, title: "Item Categories", path: "/category" },
+          {
+            icon: FiGrid,
+            title: "Item Subcategories",
+            path: "/subcategory",
+          },
+        ]
+      : []),
   ]
   const masterData: Item[] = can("master_data:write")
     ? [
