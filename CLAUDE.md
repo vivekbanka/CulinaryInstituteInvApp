@@ -9,6 +9,7 @@ Backend: FastAPI + SQLModel + Alembic + Postgres (`backend/app`). Frontend: Reac
 - `docs/brain/frontend.md`: page/component pattern, client generation
 - `docs/brain/domain.md`: how ordering works today (Cuisine and Pastry spreadsheets), mapping to models. **Read before designing inventory/order features.**
 - `docs/brain/roadmap.md`: agreed phased implementation plan. **Check before starting inventory/order work.**
+- `docs/brain/roles.md`: Faculty / Director / Admin permission matrix. **Check before adding an endpoint or screen.**
 - `docs/brain/theme.md`: brand colors/fonts. **Read before any UI/styling change.**
 - `development.md` / `deployment.md`: template docs (long, open only if needed)
 

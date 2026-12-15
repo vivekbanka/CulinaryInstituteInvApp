@@ -20,6 +20,18 @@ The app should replace them. Today's `Item` model is only the template placehold
   - each ingredient has a first and second supplier
 - 305 ingredient rows in about 25 sections: Dairy, Dairy Free, Sugars, Flour, Oil, Fruits & Vegetables, Spices, Staple Dry, Canned/Candied Fruit, Extracts, Nuts, Colorings, Chocolate, Frozen Fruit & Purée, Alcohols, Paper Goods & Supply, Gloves, Containers, Lids, Special Events…
 
+## Units and packs (what the spreadsheets show)
+- Recipes are in grams (most), or count (ct/ea/pieces); supplies use their pack unit directly (roll, cs, pack, box).
+- Pastry: each item has a pack size in recipe units and an order-unit label, e.g. butter box = 16,340 g, eggs box = 180 pcs, flour "50 lbs bag" = 22,600 g, milk gallon = 3,784 g, liqueur btl = 750 g, purée "2.2 lb box" = 1,000 g, cheese "lbs" = 453 g (ordered by the pound). Packs = ROUNDUP(need ÷ pack size).
+- Pastry order units: lbs (169), box (23), btl (17), 2.2 lb box (15), ct (12), gallon, can, bucket (10 each), each, cs, 50 lbs bag, roll, bag, pack, quart, half gallon.
+- Cuisine has no conversion: it orders directly in free-text units (case 80, lb 48, lb/case 17, each 16, oz 11, bag, dozen/case, can, gal…), with a packaging column like "5", "12ct", "10lb/box", "12/3 oz", "18/25 pc".
+- Data problems to clean during import:
+  - typos: "caes", "lb?case"
+  - sizes inside unit names: "50 lbs bag", "15.4 lbs bucket"
+  - liquids measured in grams (gallon = 3,784 g assumes 1 g = 1 ml; oil is really about 0.92)
+  - a pound is 453 g in the sheets (really 453.6)
+  - Apple sauce can = 2.2 g (almost certainly 2.2 kg)
+
 ## Supplier codes
 RD Restaurant Depot · S Sysco · MF Martin Food · A Amazon · H Hardy's · K Kroger · L Lyly's · WR Web Restaurant · B Borden · R Rodney · D (not defined in the legend)
 
@@ -41,6 +53,12 @@ RD Restaurant Depot · S Sysco · MF Martin Food · A Amazon · H Hardy's · K K
 - 2026-12-14: Keep price history. Prices live in `supplier_item_prices` (supplier_item_id, unit_price, effective_from, effective_to null = current), never overwritten. Order lines copy the price in effect when the order is generated, so past orders keep their original cost.
 - 2026-12-14: One order per program per week (Culinary, Bakery/Pastry, …). Programs are a managed list (`programs` table), and each course belongs to one (`courses.program_id`). Orders are unique on (program, semester, week). Lines keep offering and location, so instructors fill in lines for their own offerings and the Head Chef approves the program's whole order.
 - 2026-12-14: Track stock from the start. Stock is kept per item and location in an append-only ledger (`stock_transactions`) plus a running balance (`stock_levels`). Order generation subtracts stock on hand.
+- 2026-12-14: Faculty log in and create order requests for their own courses only (one per offering per week). A supervisor (Admin or a supervisor role such as Head Chef) consolidates all submitted requests for a program and week into one order form and can download it. Faculty see only their own courses; supervisors see the whole program. Built in Phase 4. Assumption: several faculty can be assigned to one offering.
+- 2026-12-14: Recipes drive ordering for all programs. A recipe lists ingredient quantities per student. On an order request, faculty pick recipes and the number of students (defaulting to the offering's student count). The system calculates the order lines, faculty add any extra items by hand, and then submit. Assumptions: faculty and supervisors can create recipes (faculty edit their own; supervisors edit any); calculated lines aren't edited directly (change the recipe or student count, or add an extra line).
+- 2026-12-14: Faculty need in base units (g, ml, piece); orders go out in purchase packs. Each supplier item defines its pack (order unit such as case, box, bag, bottle, lb, dozen) and the pack's contents in base units, optionally nested (case = 12 × 3 oz). Packs = ceil(need ÷ pack contents) at consolidation, with an optional minimum order and order increment.
+- 2026-12-14: Admin users maintain units, pack types, unit aliases and supplier-item packs in the app (add, edit, deactivate). Base units (g, ml, piece) are system rows and can't be edited. Edits never change past orders: order lines copy the pack contents and label when they're calculated.
+- 2026-12-14: Three roles: Faculty, Director, Admin (`roles.md`). Director is the supervisor: consolidates, finalizes and downloads orders. Admin does everything, including purchasing approval, receiving, prices, master data and users.
+- 2026-12-14: Directors are assigned to programs and can create and submit order requests for any course in their programs (as well as consolidate them). They see only their own programs.
 
 ## Open questions for the client
-- none (as of 2026-12-14)
+- Should there be a weekly submission deadline for faculty requests (e.g. Thursday noon for next week)?
