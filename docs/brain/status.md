@@ -17,7 +17,7 @@
 
 ## Gaps / next likely work
 - Frontend pages for Semesters and Suppliers
-- Real inventory: stock items, quantities, location/supplier links, transactions
+- Real inventory: stock items, recipes, weekly order generation, approvals (see domain.md)
 - RBAC is not enforced (see below)
 - Tests cover only the template (users, items, login)
 

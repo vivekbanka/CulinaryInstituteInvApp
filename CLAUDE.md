@@ -7,6 +7,7 @@ Backend: FastAPI + SQLModel + Alembic + Postgres (`backend/app`). Frontend: Reac
 - `docs/brain/status.md`: what's built, gaps, known bugs. **Read before starting a feature.**
 - `docs/brain/backend.md`: model/route conventions, auth/RBAC, how to add a module
 - `docs/brain/frontend.md`: page/component pattern, client generation
+- `docs/brain/domain.md`: how ordering works today (Cuisine and Pastry spreadsheets), mapping to models. **Read before designing inventory/order features.**
 - `development.md` / `deployment.md`: template docs (long, open only if needed)
 
 ## Commands
