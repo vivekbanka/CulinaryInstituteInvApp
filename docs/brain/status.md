@@ -30,7 +30,9 @@
 | Purchase orders | purchase_orders (+ order_lines.purchase_order_id) | /purchase-orders | /purchase-orders, /purchase-orders/$poId | one draft per supplier, semester, week across programs; send, cancel, .xlsx |
 | Consumption | order_requests.consumed_at | /consumption | /consumption | finished weeks → consume transactions; hourly job |
 | Transfers | stock_transfers, stock_transfer_lines | /stock/transfers | /stock-transfers | transfer_out + transfer_in in one transaction |
+| Stock audits | stock_audits, stock_audit_lines | /stock-audits | /stock-audits, /stock-audits/$auditId | monthly count per location: snapshot → count → submit → approve (another user) → adjust transactions |
 | Dashboard | – | /dashboard/costs, /dashboard/price-changes | / | cost by week, program, level, location; low stock; price changes |
+| Reports | – | /reports/program, /reports/program/export | /reports | program report: per item qty, packs, avg price, cost over a week range; category subtotals; .xlsx |
 
 ## Gaps / next likely work
 - Spreadsheet import: done (`docs/brain/import.md`). Supplier `TBD` (Cuisine items) and the 125 review rows need an Admin.
@@ -112,7 +114,7 @@
 - Tests: `test_purchasing.py` (144 pass, excluding the known recovery-email failure)
 - Local `CIL` not migrated yet: back up, then `uv run alembic upgrade head` and `python app/initial_data.py`
 
-## Course plans (2026-12-16, on feature/phase5-purchasing, not committed)
+## Course plans (2026-12-16, feature/course-plans, PR #13)
 - Decided with the user: a weekly plan per course (course week → recipes), not a flat recipe list or reusable modules. New requests are pre-filled from it and stay editable.
 - Migration 0e268bd1d850: `course_plan_recipes` (course_id, week_no ≥ 1, recipe_id, sort_order; unique per course, week and recipe while active)
 - `services/course_plans.py`: `course_week` (request week − offering start week + 1), `planned_recipe_ids` (active recipes only), `apply_plan` (adds missing ones, recalculates). Opening a request applies the plan in a savepoint: if a planned recipe can't be calculated, the request opens empty.
@@ -121,3 +123,19 @@
 - "Order from course plans" (Order Board, `orders:consolidate`): POST `/orders/from-plans` {program, semester, week} → `requests_from_plans` creates and submits a plan-based request for each offering running that week with no request (savepoint per offering); existing requests, including faculty drafts, are left alone and reported (`FromPlansResult`). The page then consolidates and opens the order.
 - Demo data (Spring 2027, 5 courses, 36 Culinary demo recipes described "Demo Culinary recipe", plans for all five courses): `backend/scripts/seed_demo_academic.py` → `seed_demo_pastry_plans.py` → `seed_demo_culinary.py`. Run from `backend/` with `PYTHONPATH=. uv run python scripts/<name>.py`; insert-only, safe to re-run. Already applied to local `CIL`.
 - Tests: `test_course_plans.py` (152 pass in total, excluding the known recovery-email failure)
+
+## Program report (2026-12-16, feature/course-plans, not committed)
+- On demand, per program, semester and week range (default all weeks). Source: active order lines of non-cancelled orders (same as dashboard costs). Per item, summed over weeks and locations: needed, on hand used, to order (base unit), packs, pack label (None if mixed), supplier ("Several" if mixed), avg price per pack, cost = Σ packs × frozen price, unpriced packs, weeks. Grouped by item category (via subcategory; "Uncategorised" last) with subtotals and a program total.
+- Access: dashboard PRICE_VIEWERS and `can_view_program` (Directors their programs, Admin all; Faculty 403).
+- `services/reports.py` (`build_program_report`, `build_program_report_workbook`, reuses order_export styles); `routes/reports.py`; schemas `ProgramReport*` in models (no table, no migration).
+- Frontend: `/reports` (sidebar Ordering → Reports): program, semester, from/to week, stat tiles, category table, Download (.xlsx).
+- Tests: `test_reports.py` (153 pass in total, excluding the known recovery-email failure).
+
+## Monthly stock audit (2026-12-17, not committed)
+- Plan and decisions: `plans/monthly-audit.md`. Directors count (`stock:audit`) at locations where their programs have active offerings; Admins see all and approve (`stock:audit_approve`). New claims are seeded by `core/seed.py`: run `python app/initial_data.py` in existing environments.
+- Migration 9d7b981fde47: stock_audits (one per location and month unless cancelled; period = 1st of month), stock_audit_lines. Needs an IES change record.
+- `services/stock_audit.py`: start = snapshot of active items with stock > 0 or a par level (expected qty + unit cost = priority-1 price ÷ pack contents). Count lines (null = open, or skipped); items can be added by hand. Submit needs every line counted or skipped and a reason where |variance| > AUDIT_VARIANCE_PCT % and (no cost or > $AUDIT_VARIANCE_VALUE). Approve (not by the submitter) posts `adjust` transactions of counted − expected (ref_type stock_audit), clamped so stock never goes below zero; posted audits are read-only. Blind audits hide expected qty and values from non-approvers until submitted.
+- Overdue: not posted after AUDIT_DUE_DAY (default 10). `app/jobs.py` creates this month's draft audits for every active location on each run (idempotent).
+- Spot counts (`POST /stock/counts`, Stock Count page) now need `stock:audit_approve` (Admin). Manual `adjust`/`waste` via `/stock/adjustments` still need `stock:count`.
+- Frontend: Stock Audits list (this month's status per location, filters, New audit), audit page (count sheet with save-on-blur, skip, reason, note, add item, submit, return, approve, cancel, .xlsx count sheet + variance), dashboard alert for audits not posted.
+- Tests: `test_stock_audits.py`; spot-count test now uses Admin (156 pass in total, excluding the known recovery-email failure).

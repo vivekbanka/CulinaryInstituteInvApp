@@ -15,8 +15,10 @@ Scope: Faculty see only offerings they're assigned to (`offering_faculty`); Dire
 | `orders:export` (download the order form) | | ✓ | ✓ |
 | `orders:approve_purchasing` (approve, mark ordered, purchase orders) | | | ✓ |
 | `stock:receive` (record deliveries) | | | ✓ |
-| `stock:count` (stock counts and adjustments; consumption for their programs) | | ✓ | ✓ |
+| `stock:count` (manual adjustments and waste, par levels; consumption for their programs) | | ✓ | ✓ |
 | `stock:transfer` (move stock between locations) | | ✓ | ✓ |
+| `stock:audit` (monthly stock audits: start, count, submit, at their programs' locations) | | ✓ | ✓ |
+| `stock:audit_approve` (return or approve and post audits, any location; spot stock counts) | | | ✓ |
 | `prices:write` (supplier prices) | | | ✓ |
 | `master_data:write` (units, pack types, aliases, items, suppliers, categories, locations) | | | ✓ |
 | `academic:write` (semesters; courses and offerings in their programs; assign faculty) | | ✓ | ✓ |

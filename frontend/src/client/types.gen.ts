@@ -661,6 +661,53 @@ export type ProgramPublic = {
   directors?: Array<PersonRef>
 }
 
+export type ProgramReport = {
+  program_id: string
+  program_name: string
+  semester_id: string
+  semester_name: string
+  week_from: number
+  week_to: number
+  orders: Array<ProgramReportOrder>
+  categories: Array<ProgramReportCategory>
+  total: string
+  item_count: number
+}
+
+export type ProgramReportCategory = {
+  name: string
+  rows: Array<ProgramReportRow>
+  cost: string
+}
+
+export type ProgramReportOrder = {
+  order_id: string
+  week_no: number
+  status: string
+}
+
+/**
+ * One item across the chosen weeks: quantities in the item's base unit, packs
+ * ordered and cost at the price frozen on each order.
+ */
+export type ProgramReportRow = {
+  item_id: string
+  item_code: string
+  item_name: string
+  subcategory_name: string | null
+  unit: string
+  requested_qty: string
+  on_hand_used: string
+  net_qty: string
+  packs: string
+  pack_label: string | null
+  supplier_name: string | null
+  unit_price: string | null
+  cost: string | null
+  unpriced_packs: string
+  weeks: Array<number>
+}
+
 export type ProgramsPublic = {
   data: Array<ProgramPublic>
   count: number
@@ -1038,6 +1085,143 @@ export type StockAdjustmentCreate = {
   txn_type?: StockTxnType
   note?: string | null
 }
+
+export type StockAuditAddItem = {
+  item_id: string
+}
+
+export type StockAuditCreate = {
+  location_id: string
+  period: string
+  blind?: boolean
+  note?: string | null
+}
+
+export type StockAuditDetail = {
+  id: string
+  location_id: string
+  location_name: string
+  period: string
+  status: StockAuditStatus
+  blind: boolean
+  note: string | null
+  review_note: string | null
+  lines_total: number
+  lines_done: number
+  gains_value: string | null
+  losses_value: string | null
+  net_value: string | null
+  overdue: boolean
+  created_at: string
+  started_at: string | null
+  started_by_name: string | null
+  submitted_at: string | null
+  submitted_by_id: string | null
+  submitted_by_name: string | null
+  posted_at: string | null
+  posted_by_name: string | null
+  can_count: boolean
+  can_approve: boolean
+  expected_hidden: boolean
+  lines: Array<StockAuditLinePublic>
+  variance_pct_limit: number
+  variance_value_limit: number
+}
+
+export type StockAuditDue = {
+  location_id: string
+  location_name: string
+  period: string
+  audit_id: string | null
+  status: StockAuditStatus | null
+  overdue: boolean
+}
+
+export type StockAuditLineIn = {
+  item_id: string
+  counted_qty?: number | string | null
+  skipped?: boolean
+  reason_code?: StockAuditReason | null
+  note?: string | null
+}
+
+export type StockAuditLinePublic = {
+  id: string
+  item_id: string
+  item_code: string
+  item_name: string
+  category_name: string
+  unit: string
+  expected_qty: string | null
+  counted_qty: string | null
+  skipped: boolean
+  variance: string | null
+  variance_pct: string | null
+  unit_cost: string | null
+  value: string | null
+  needs_reason: boolean
+  reason_code: StockAuditReason | null
+  note: string | null
+  added_by_hand: boolean
+  counted_by_name: string | null
+  posted_qty: string | null
+}
+
+export type StockAuditLinesIn = {
+  lines: Array<StockAuditLineIn>
+}
+
+export type StockAuditPublic = {
+  id: string
+  location_id: string
+  location_name: string
+  period: string
+  status: StockAuditStatus
+  blind: boolean
+  note: string | null
+  review_note: string | null
+  lines_total: number
+  lines_done: number
+  gains_value: string | null
+  losses_value: string | null
+  net_value: string | null
+  overdue: boolean
+  created_at: string
+  started_at: string | null
+  started_by_name: string | null
+  submitted_at: string | null
+  submitted_by_id: string | null
+  submitted_by_name: string | null
+  posted_at: string | null
+  posted_by_name: string | null
+  can_count: boolean
+  can_approve: boolean
+  expected_hidden: boolean
+}
+
+export type StockAuditReason =
+  | "count_error"
+  | "waste_spoilage"
+  | "unrecorded_use"
+  | "receiving_error"
+  | "transfer_error"
+  | "unexplained"
+
+export type StockAuditReview = {
+  note?: string | null
+}
+
+export type StockAuditsPublic = {
+  data: Array<StockAuditPublic>
+  count: number
+}
+
+export type StockAuditStatus =
+  | "draft"
+  | "counting"
+  | "submitted"
+  | "posted"
+  | "cancelled"
 
 export type StockCountCreate = {
   location_id: string
@@ -2245,6 +2429,24 @@ export type RecipeReadRecipeTotalsData = {
 
 export type RecipeReadRecipeTotalsResponse = RecipeTotalsPublic
 
+export type ReportsReadProgramReportData = {
+  programId: string
+  semesterId: string
+  weekFrom?: number
+  weekTo?: number | null
+}
+
+export type ReportsReadProgramReportResponse = ProgramReport
+
+export type ReportsExportProgramReportData = {
+  programId: string
+  semesterId: string
+  weekFrom?: number
+  weekTo?: number | null
+}
+
+export type ReportsExportProgramReportResponse = unknown
+
 export type RoleReadRolesData = {
   limit?: number
   search?: string
@@ -2428,6 +2630,80 @@ export type StockCreateTransferData = {
 }
 
 export type StockCreateTransferResponse = StockTransferPublic
+
+export type StockAuditReadStockAuditsData = {
+  limit?: number
+  locationId?: string | null
+  skip?: number
+  status?: StockAuditStatus | null
+}
+
+export type StockAuditReadStockAuditsResponse = StockAuditsPublic
+
+export type StockAuditCreateStockAuditData = {
+  requestBody: StockAuditCreate
+}
+
+export type StockAuditCreateStockAuditResponse = StockAuditDetail
+
+export type StockAuditReadAuditsDueResponse = Array<StockAuditDue>
+
+export type StockAuditReadStockAuditData = {
+  id: string
+}
+
+export type StockAuditReadStockAuditResponse = StockAuditDetail
+
+export type StockAuditStartStockAuditData = {
+  id: string
+}
+
+export type StockAuditStartStockAuditResponse = StockAuditDetail
+
+export type StockAuditUpdateStockAuditLinesData = {
+  id: string
+  requestBody: StockAuditLinesIn
+}
+
+export type StockAuditUpdateStockAuditLinesResponse = StockAuditDetail
+
+export type StockAuditAddStockAuditItemData = {
+  id: string
+  requestBody: StockAuditAddItem
+}
+
+export type StockAuditAddStockAuditItemResponse = StockAuditDetail
+
+export type StockAuditSubmitStockAuditData = {
+  id: string
+}
+
+export type StockAuditSubmitStockAuditResponse = StockAuditDetail
+
+export type StockAuditReturnStockAuditData = {
+  id: string
+  requestBody: StockAuditReview
+}
+
+export type StockAuditReturnStockAuditResponse = StockAuditDetail
+
+export type StockAuditApproveStockAuditData = {
+  id: string
+}
+
+export type StockAuditApproveStockAuditResponse = StockAuditDetail
+
+export type StockAuditCancelStockAuditData = {
+  id: string
+}
+
+export type StockAuditCancelStockAuditResponse = StockAuditDetail
+
+export type StockAuditExportStockAuditData = {
+  id: string
+}
+
+export type StockAuditExportStockAuditResponse = unknown
 
 export type SupplierReadSuppliersData = {
   limit?: number

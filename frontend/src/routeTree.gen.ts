@@ -30,6 +30,7 @@ import { Route as LayoutSettingsImport } from './routes/_layout/settings'
 import { Route as LayoutSemestersImport } from './routes/_layout/semesters'
 import { Route as LayoutRolesclaimsImport } from './routes/_layout/rolesclaims'
 import { Route as LayoutRolesImport } from './routes/_layout/roles'
+import { Route as LayoutReportsImport } from './routes/_layout/reports'
 import { Route as LayoutProgramsImport } from './routes/_layout/programs'
 import { Route as LayoutPackTypesImport } from './routes/_layout/pack-types'
 import { Route as LayoutOrderBoardImport } from './routes/_layout/order-board'
@@ -40,10 +41,12 @@ import { Route as LayoutInventoryImport } from './routes/_layout/inventory'
 import { Route as LayoutConsumptionImport } from './routes/_layout/consumption'
 import { Route as LayoutCategoryImport } from './routes/_layout/category'
 import { Route as LayoutAdminImport } from './routes/_layout/admin'
+import { Route as LayoutStockAuditsIndexImport } from './routes/_layout/stock-audits.index'
 import { Route as LayoutRecipesIndexImport } from './routes/_layout/recipes.index'
 import { Route as LayoutPurchaseOrdersIndexImport } from './routes/_layout/purchase-orders.index'
 import { Route as LayoutOrdersIndexImport } from './routes/_layout/orders.index'
 import { Route as LayoutCoursesIndexImport } from './routes/_layout/courses.index'
+import { Route as LayoutStockAuditsAuditIdImport } from './routes/_layout/stock-audits.$auditId'
 import { Route as LayoutRequestsRequestIdImport } from './routes/_layout/requests.$requestId'
 import { Route as LayoutRecipesRecipeIdImport } from './routes/_layout/recipes.$recipeId'
 import { Route as LayoutPurchaseOrdersPoIdImport } from './routes/_layout/purchase-orders.$poId'
@@ -147,6 +150,11 @@ const LayoutRolesRoute = LayoutRolesImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 
+const LayoutReportsRoute = LayoutReportsImport.update({
+  path: '/reports',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
 const LayoutProgramsRoute = LayoutProgramsImport.update({
   path: '/programs',
   getParentRoute: () => LayoutRoute,
@@ -197,6 +205,11 @@ const LayoutAdminRoute = LayoutAdminImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 
+const LayoutStockAuditsIndexRoute = LayoutStockAuditsIndexImport.update({
+  path: '/stock-audits/',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
 const LayoutRecipesIndexRoute = LayoutRecipesIndexImport.update({
   path: '/recipes/',
   getParentRoute: () => LayoutRoute,
@@ -214,6 +227,11 @@ const LayoutOrdersIndexRoute = LayoutOrdersIndexImport.update({
 
 const LayoutCoursesIndexRoute = LayoutCoursesIndexImport.update({
   path: '/courses/',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
+const LayoutStockAuditsAuditIdRoute = LayoutStockAuditsAuditIdImport.update({
+  path: '/stock-audits/$auditId',
   getParentRoute: () => LayoutRoute,
 } as any)
 
@@ -306,6 +324,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutProgramsImport
       parentRoute: typeof LayoutImport
     }
+    '/_layout/reports': {
+      preLoaderRoute: typeof LayoutReportsImport
+      parentRoute: typeof LayoutImport
+    }
     '/_layout/roles': {
       preLoaderRoute: typeof LayoutRolesImport
       parentRoute: typeof LayoutImport
@@ -382,6 +404,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutRequestsRequestIdImport
       parentRoute: typeof LayoutImport
     }
+    '/_layout/stock-audits/$auditId': {
+      preLoaderRoute: typeof LayoutStockAuditsAuditIdImport
+      parentRoute: typeof LayoutImport
+    }
     '/_layout/courses/': {
       preLoaderRoute: typeof LayoutCoursesIndexImport
       parentRoute: typeof LayoutImport
@@ -396,6 +422,10 @@ declare module '@tanstack/react-router' {
     }
     '/_layout/recipes/': {
       preLoaderRoute: typeof LayoutRecipesIndexImport
+      parentRoute: typeof LayoutImport
+    }
+    '/_layout/stock-audits/': {
+      preLoaderRoute: typeof LayoutStockAuditsIndexImport
       parentRoute: typeof LayoutImport
     }
   }
@@ -415,6 +445,7 @@ export const routeTree = rootRoute.addChildren([
     LayoutOrderBoardRoute,
     LayoutPackTypesRoute,
     LayoutProgramsRoute,
+    LayoutReportsRoute,
     LayoutRolesRoute,
     LayoutRolesclaimsRoute,
     LayoutSemestersRoute,
@@ -434,10 +465,12 @@ export const routeTree = rootRoute.addChildren([
     LayoutPurchaseOrdersPoIdRoute,
     LayoutRecipesRecipeIdRoute,
     LayoutRequestsRequestIdRoute,
+    LayoutStockAuditsAuditIdRoute,
     LayoutCoursesIndexRoute,
     LayoutOrdersIndexRoute,
     LayoutPurchaseOrdersIndexRoute,
     LayoutRecipesIndexRoute,
+    LayoutStockAuditsIndexRoute,
   ]),
   LoginRoute,
   RecoverPasswordRoute,

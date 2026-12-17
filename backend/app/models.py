@@ -2054,3 +2054,224 @@ class PriceChange(SQLModel):
     new_price: Decimal
     change_pct: Decimal
     effective_from: date
+
+
+# --- Reports ---------------------------------------------------------------------------
+class ProgramReportRow(SQLModel):
+    """One item across the chosen weeks: quantities in the item's base unit, packs
+    ordered and cost at the price frozen on each order."""
+
+    item_id: uuid.UUID
+    item_code: str
+    item_name: str
+    subcategory_name: str | None
+    unit: str
+    requested_qty: Decimal
+    on_hand_used: Decimal
+    net_qty: Decimal
+    packs: Decimal
+    pack_label: str | None  # None when the weeks used different packs
+    supplier_name: str | None  # "Several" when the weeks used different suppliers
+    unit_price: Decimal | None  # average price per pack
+    cost: Decimal | None  # None when no line has a price
+    unpriced_packs: Decimal  # packs with no supplier price (not in cost)
+    weeks: list[int]
+
+
+class ProgramReportCategory(SQLModel):
+    name: str
+    rows: list[ProgramReportRow]
+    cost: Decimal
+
+
+class ProgramReportOrder(SQLModel):
+    order_id: uuid.UUID
+    week_no: int
+    status: str
+
+
+class ProgramReport(SQLModel):
+    program_id: uuid.UUID
+    program_name: str
+    semester_id: uuid.UUID
+    semester_name: str
+    week_from: int
+    week_to: int
+    orders: list[ProgramReportOrder]
+    categories: list[ProgramReportCategory]
+    total: Decimal
+    item_count: int
+
+
+# --- Monthly stock audit -----------------------------------------------------------------
+class StockAuditStatus(str, enum.Enum):
+    draft = "draft"
+    counting = "counting"
+    submitted = "submitted"
+    posted = "posted"
+    cancelled = "cancelled"
+
+
+class StockAuditReason(str, enum.Enum):
+    count_error = "count_error"
+    waste_spoilage = "waste_spoilage"
+    unrecorded_use = "unrecorded_use"
+    receiving_error = "receiving_error"
+    transfer_error = "transfer_error"
+    unexplained = "unexplained"
+
+
+class StockAudit(AuditFields, table=True):
+    """One count of one location for one month. draft → counting (expected stock
+    snapshot) → submitted → posted (adjust transactions); or cancelled."""
+
+    __tablename__ = "stock_audits"
+    __table_args__ = (
+        sa.CheckConstraint(
+            "status in ('draft','counting','submitted','posted','cancelled')",
+            name="ck_stock_audits_status",
+        ),
+        sa.CheckConstraint("extract(day from period) = 1", name="ck_stock_audits_period"),
+        sa.Index(
+            "uq_stock_audits_location_period",
+            "location_id",
+            "period",
+            unique=True,
+            postgresql_where=sa.text("status <> 'cancelled'"),
+        ),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    location_id: uuid.UUID = Field(foreign_key="locations.location_id", index=True)
+    period: date  # first day of the month
+    status: StockAuditStatus = Field(default=StockAuditStatus.draft, sa_type=sa.String(20))
+    blind: bool = Field(default=False)
+    note: str | None = Field(default=None, max_length=1000)
+    review_note: str | None = Field(default=None, max_length=1000)
+    started_at: datetime | None = None
+    started_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+    submitted_at: datetime | None = None
+    submitted_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+    posted_at: datetime | None = None
+    posted_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+
+
+class StockAuditLine(SQLModel, table=True):
+    __tablename__ = "stock_audit_lines"
+    __table_args__ = (
+        sa.UniqueConstraint("audit_id", "item_id", name="uq_stock_audit_lines_item"),
+        sa.CheckConstraint(
+            "counted_qty IS NULL OR counted_qty >= 0", name="ck_stock_audit_lines_counted"
+        ),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    audit_id: uuid.UUID = Field(foreign_key="stock_audits.id", index=True)
+    item_id: uuid.UUID = Field(foreign_key="inventory_items.id")
+    expected_qty: Decimal = Field(**QTY)  # on hand when counting started (or the item was added)
+    counted_qty: Decimal | None = Field(default=None, **QTY)
+    skipped: bool = Field(default=False)  # deliberately not counted: no adjustment
+    unit_cost: Decimal | None = Field(default=None, **QTY)  # per base unit, at the snapshot
+    reason_code: StockAuditReason | None = Field(default=None, sa_type=sa.String(30))
+    note: str | None = Field(default=None, max_length=500)
+    added_by_hand: bool = Field(default=False)
+    counted_at: datetime | None = None
+    counted_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+    posted_qty: Decimal | None = Field(default=None, **QTY)
+    adjust_txn_id: uuid.UUID | None = Field(default=None, foreign_key="stock_transactions.id")
+    created_at: datetime = Field(default_factory=_now)
+
+
+class StockAuditCreate(SQLModel):
+    location_id: uuid.UUID
+    period: date  # any day of the month
+    blind: bool = False
+    note: str | None = Field(default=None, max_length=1000)
+
+
+class StockAuditLineIn(SQLModel):
+    item_id: uuid.UUID
+    counted_qty: Decimal | None = Field(default=None, ge=0, **QTY)
+    skipped: bool = False
+    reason_code: StockAuditReason | None = None
+    note: str | None = Field(default=None, max_length=500)
+
+
+class StockAuditLinesIn(SQLModel):
+    lines: list[StockAuditLineIn] = Field(min_length=1, max_length=2000)
+
+
+class StockAuditAddItem(SQLModel):
+    item_id: uuid.UUID
+
+
+class StockAuditReview(SQLModel):
+    note: str | None = Field(default=None, max_length=1000)
+
+
+class StockAuditLinePublic(SQLModel):
+    id: uuid.UUID
+    item_id: uuid.UUID
+    item_code: str
+    item_name: str
+    category_name: str
+    unit: str
+    expected_qty: Decimal | None  # None while hidden (blind count)
+    counted_qty: Decimal | None
+    skipped: bool
+    variance: Decimal | None
+    variance_pct: Decimal | None
+    unit_cost: Decimal | None
+    value: Decimal | None
+    needs_reason: bool
+    reason_code: StockAuditReason | None
+    note: str | None
+    added_by_hand: bool
+    counted_by_name: str | None
+    posted_qty: Decimal | None
+
+
+class StockAuditPublic(SQLModel):
+    id: uuid.UUID
+    location_id: uuid.UUID
+    location_name: str
+    period: date
+    status: StockAuditStatus
+    blind: bool
+    note: str | None
+    review_note: str | None
+    lines_total: int
+    lines_done: int  # counted or skipped
+    gains_value: Decimal | None  # None while hidden
+    losses_value: Decimal | None
+    net_value: Decimal | None
+    overdue: bool
+    created_at: datetime
+    started_at: datetime | None
+    started_by_name: str | None
+    submitted_at: datetime | None
+    submitted_by_id: uuid.UUID | None
+    submitted_by_name: str | None
+    posted_at: datetime | None
+    posted_by_name: str | None
+    can_count: bool
+    can_approve: bool
+    expected_hidden: bool
+
+
+class StockAuditsPublic(SQLModel):
+    data: list[StockAuditPublic]
+    count: int
+
+
+class StockAuditDetail(StockAuditPublic):
+    lines: list[StockAuditLinePublic]
+    variance_pct_limit: int
+    variance_value_limit: int
+
+
+class StockAuditDue(SQLModel):
+    location_id: uuid.UUID
+    location_name: str
+    period: date
+    audit_id: uuid.UUID | None
+    status: StockAuditStatus | None
+    overdue: bool
