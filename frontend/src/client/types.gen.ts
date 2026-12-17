@@ -122,6 +122,33 @@ export type CourseOfferingUpdate = {
   end_week?: number | null
 }
 
+export type CoursePlanPublic = {
+  course_id: string
+  course_name: string
+  level: number | null
+  program_id: string | null
+  program_name: string | null
+  weeks: number
+  can_edit: boolean
+  recipes: Array<CoursePlanRecipePublic>
+}
+
+export type CoursePlanRecipePublic = {
+  id: string
+  week_no: number
+  recipe_id: string
+  recipe_name: string
+  recipe_is_active: boolean
+  sort_order: number
+}
+
+/**
+ * The week's recipes in order; replaces what the week had.
+ */
+export type CoursePlanWeekIn = {
+  recipe_ids?: Array<string>
+}
+
 /**
  * Model for creating Courses
  */
@@ -169,6 +196,17 @@ export type CoursesUpdate = {
 }
 
 export type Dimension = "mass" | "volume" | "count"
+
+/**
+ * What "Order from course plans" did for each course running that week.
+ */
+export type FromPlansResult = {
+  created?: Array<string>
+  already?: Array<string>
+  drafts_left?: Array<string>
+  no_plan?: Array<string>
+  errors?: Array<string>
+}
 
 export type HTTPValidationError = {
   detail?: Array<ValidationError>
@@ -484,6 +522,8 @@ export type OrderRequestDetail = {
   can_edit?: boolean
   recipes?: Array<RequestRecipePublic>
   items?: Array<RequestItemTotal>
+  course_week?: number
+  plan_recipe_ids?: Array<string>
 }
 
 export type OrderRequestOpen = {
@@ -1461,6 +1501,20 @@ export type CourseActivateCourseData = {
 
 export type CourseActivateCourseResponse = Message
 
+export type CoursePlanReadCoursePlanData = {
+  id: string
+}
+
+export type CoursePlanReadCoursePlanResponse = CoursePlanPublic
+
+export type CoursePlanSetCoursePlanWeekData = {
+  id: string
+  requestBody: CoursePlanWeekIn
+  weekNo: number
+}
+
+export type CoursePlanSetCoursePlanWeekResponse = CoursePlanPublic
+
 export type DashboardReadCostsData = {
   programId?: string | null
   semesterId: string
@@ -1785,6 +1839,12 @@ export type OrderConsolidateOrderData = {
 
 export type OrderConsolidateOrderResponse = OrderDetail
 
+export type OrderCreateRequestsFromPlansData = {
+  requestBody: ConsolidateIn
+}
+
+export type OrderCreateRequestsFromPlansResponse = FromPlansResult
+
 export type OrderReadOrdersData = {
   includeCancelled?: boolean
   limit?: number
@@ -1884,6 +1944,12 @@ export type OrderRequestOpenOrderRequestData = {
 }
 
 export type OrderRequestOpenOrderRequestResponse = OrderRequestDetail
+
+export type OrderRequestApplyCoursePlanData = {
+  id: string
+}
+
+export type OrderRequestApplyCoursePlanResponse = OrderRequestDetail
 
 export type OrderRequestReadOrderRequestData = {
   id: string

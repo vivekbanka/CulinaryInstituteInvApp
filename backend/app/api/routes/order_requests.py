@@ -47,6 +47,7 @@ from app.models import (
     Unit,
 )
 from app.services.academic import people, scope_offerings
+from app.services.course_plans import apply_plan, course_week, planned_recipe_ids
 from app.services.orders import (
     EDITABLE,
     OrderError,
@@ -157,6 +158,9 @@ def _detail(
     session: SessionDep, scope: Scope, request: OrderRequest
 ) -> OrderRequestDetail:
     base = publics(session, scope, [request])[0]
+    offering = session.get(CourseOffering, request.offering_id)
+    assert offering is not None
+    week = course_week(offering, request.week_no)
     rrs = active_request_recipes(session, request.id)
     recipes = (
         {
@@ -209,6 +213,8 @@ def _detail(
             for x in rrs
         ],
         items=totals,
+        course_week=week,
+        plan_recipe_ids=planned_recipe_ids(session, offering.course_id, week),
     )
 
 
@@ -301,8 +307,34 @@ def open_order_request(
         offering_id=offering.id, week_no=body.week_no, created_by_id=current_user.id
     )
     session.add(request)
+    session.flush()
+    # Pre-fill from the course plan. If a planned recipe can't be calculated, open
+    # the request empty; "Add planned recipes" then shows the error.
+    try:
+        with session.begin_nested():
+            apply_plan(session, request, offering, current_user.id)
+    except OrderError:
+        pass
     commit_or_409(session)
     session.refresh(request)
+    return _detail(session, scope, request)
+
+
+@router.post("/{id}/apply-plan", response_model=OrderRequestDetail)
+def apply_course_plan(
+    session: SessionDep, current_user: CurrentUser, id: uuid.UUID
+) -> Any:
+    """Add the course plan's recipes for this week that the request doesn't have."""
+    scope = Scope.of(session, current_user)
+    request, offering, _ = _load(session, scope, id, "edit")
+    try:
+        apply_plan(session, request, offering, current_user.id)
+    except OrderError as exc:
+        session.rollback()
+        raise _bad(exc) from exc
+    _touch(request, current_user.id)
+    session.add(request)
+    commit_or_409(session)
     return _detail(session, scope, request)
 
 
