@@ -54,10 +54,12 @@ function StockCount() {
   )
   const entered = Object.entries(counts).filter(([, v]) => v.trim() !== "")
 
-  if (!can("stock:count"))
+  if (!can("stock:audit_approve"))
     return (
       <Container pt={12}>
-        <Text>You don't have permission to record stock counts.</Text>
+        <Text>
+          Spot counts are for approvers. Use Stock Audits for the monthly count.
+        </Text>
       </Container>
     )
 

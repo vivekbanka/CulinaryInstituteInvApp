@@ -13,7 +13,12 @@ import { useQuery } from "@tanstack/react-query"
 import { Link as RouterLink, createFileRoute } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
 
-import { type CostRow, DashboardService, StockService } from "@/client"
+import {
+  type CostRow,
+  DashboardService,
+  StockAuditService,
+  StockService,
+} from "@/client"
 import usePrograms from "@/components/Academic/usePrograms"
 import { money } from "@/components/Orders/status"
 import useSemesterPicker from "@/components/Orders/useSemesterPicker"
@@ -46,6 +51,7 @@ function Dashboard() {
         </Text>
         <Text color="fg.muted">Welcome back, nice to see you again!</Text>
       </Box>
+      {(can("stock:audit") || can("stock:audit_approve")) && <AuditsDue />}
       {seesCosts && <CostSection />}
       <SimpleGrid columns={{ base: 1, xl: seesCosts ? 2 : 1 }} gap={6} mt={8}>
         <LowStock />
@@ -294,6 +300,45 @@ function Breakdown({
         </Table.Root>
       )}
     </Panel>
+  )
+}
+
+/** This month's stock audits that still need work (hidden when all are posted). */
+function AuditsDue() {
+  const { data } = useQuery({
+    queryKey: ["stock-audits", "due"],
+    queryFn: () => StockAuditService.readAuditsDue(),
+  })
+  const open = (data ?? []).filter((d) => d.status !== "posted")
+  if (open.length === 0) return null
+  const overdue = open.filter((d) => d.overdue).length
+  return (
+    <Box
+      bg="bg.panel"
+      borderRadius="md"
+      shadow="card"
+      p={4}
+      mb={6}
+      borderLeftWidth="4px"
+      borderLeftColor={overdue ? "red.solid" : "gold.solid"}
+    >
+      <Flex justify="space-between" align="center" gap={3} wrap="wrap">
+        <Text fontWeight="semibold">
+          Monthly stock audit: {open.length} location(s) not posted yet
+          {overdue > 0 && `, ${overdue} overdue`}
+        </Text>
+        <Link asChild color="brand.fg" fontSize="sm">
+          <RouterLink to="/stock-audits">Open stock audits</RouterLink>
+        </Link>
+      </Flex>
+      <Flex gap={2} mt={2} wrap="wrap">
+        {open.map((d) => (
+          <Badge key={d.location_id} colorPalette={d.overdue ? "red" : "gray"}>
+            {d.location_name}: {d.status ? d.status : "no audit"}
+          </Badge>
+        ))}
+      </Flex>
+    </Box>
   )
 }
 

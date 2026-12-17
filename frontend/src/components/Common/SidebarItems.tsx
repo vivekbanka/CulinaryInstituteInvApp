@@ -5,10 +5,12 @@ import { BiCategoryAlt } from "react-icons/bi"
 import { FaCriticalRole, FaUsersCog } from "react-icons/fa"
 import { FaLocationDot, FaUsersViewfinder } from "react-icons/fa6"
 import {
+  FiBarChart2,
   FiBook,
   FiBookOpen,
   FiBox,
   FiCalendar,
+  FiCheckCircle,
   FiCheckSquare,
   FiChevronDown,
   FiChevronRight,
@@ -101,6 +103,11 @@ function useNavGroups(): Group[] {
     can("stock:receive")
       ? [{ icon: FiShoppingCart, title: "Orders", path: "/orders" }]
       : []),
+    ...(can("orders:view_program") ||
+    can("orders:approve_purchasing") ||
+    can("prices:write")
+      ? [{ icon: FiBarChart2, title: "Reports", path: "/reports" }]
+      : []),
     ...(can("orders:approve_purchasing") || can("stock:receive")
       ? [
           {
@@ -115,11 +122,15 @@ function useNavGroups(): Group[] {
     { icon: FiBox, title: "Inventory Items", path: "/inventory" },
     { icon: FiLayers, title: "Stock", path: "/stock" },
     { icon: FiClock, title: "Stock History", path: "/stock-history" },
+    ...(can("stock:audit") || can("stock:audit_approve")
+      ? [{ icon: FiCheckCircle, title: "Stock Audits", path: "/stock-audits" }]
+      : []),
+    // Spot counts post without review: approvers only.
+    ...(can("stock:audit_approve")
+      ? [{ icon: FiClipboard, title: "Stock Count", path: "/stock-count" }]
+      : []),
     ...(can("stock:count")
-      ? [
-          { icon: FiClipboard, title: "Stock Count", path: "/stock-count" },
-          { icon: FiCoffee, title: "Consumption", path: "/consumption" },
-        ]
+      ? [{ icon: FiCoffee, title: "Consumption", path: "/consumption" }]
       : []),
     { icon: FiRepeat, title: "Stock Transfers", path: "/stock-transfers" },
     { icon: FiTruck, title: "Suppliers", path: "/suppliers" },

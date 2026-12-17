@@ -52,6 +52,12 @@ class Settings(BaseSettings):
     PROJECT_NAME: str
     # Minutes between runs of the consumption job (app/jobs.py); 0 turns it off.
     CONSUMPTION_JOB_MINUTES: int = 60
+    # Monthly stock audit: a counted line needs a reason when it is off by more than
+    # AUDIT_VARIANCE_PCT percent and more than AUDIT_VARIANCE_VALUE dollars; an audit
+    # not posted by AUDIT_DUE_DAY of its month is overdue.
+    AUDIT_VARIANCE_PCT: int = 10
+    AUDIT_VARIANCE_VALUE: int = 25
+    AUDIT_DUE_DAY: int = 10
     SENTRY_DSN: HttpUrl | None = None
     POSTGRES_SERVER: str = "localhost"
     POSTGRES_PORT: int = 5432

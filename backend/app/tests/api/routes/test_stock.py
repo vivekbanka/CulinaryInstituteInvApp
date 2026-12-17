@@ -203,21 +203,24 @@ def test_stock_count_posts_adjustments(
         ).status_code
         == 403
     )
-    r = client.post(f"{API}/stock/counts", headers=director_headers, json=body)
+    # Spot counts skip review: Admin only (monthly counts use stock audits)
+    assert (
+        client.post(
+            f"{API}/stock/counts", headers=director_headers, json=body
+        ).status_code
+        == 403
+    )
+    r = client.post(f"{API}/stock/counts", headers=admin_headers, json=body)
     assert r.status_code == 200, r.text
     assert r.json()["adjusted"] == 2
     assert on_hand(client, admin_headers, a["id"], location) == Decimal(800)
     assert on_hand(client, admin_headers, b["id"], location) == Decimal(24)
     # Same count again changes nothing
-    again = client.post(
-        f"{API}/stock/counts", headers=director_headers, json=body
-    ).json()
+    again = client.post(f"{API}/stock/counts", headers=admin_headers, json=body).json()
     assert (again["adjusted"], again["unchanged"]) == (0, 2)
     dup = {**body, "lines": [body["lines"][0], body["lines"][0]]}
     assert (
-        client.post(
-            f"{API}/stock/counts", headers=director_headers, json=dup
-        ).status_code
+        client.post(f"{API}/stock/counts", headers=admin_headers, json=dup).status_code
         == 422
     )
 

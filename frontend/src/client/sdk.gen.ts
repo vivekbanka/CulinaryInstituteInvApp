@@ -238,6 +238,10 @@ import type {
   RecipeReplaceIngredientsResponse,
   RecipeReadRecipeTotalsData,
   RecipeReadRecipeTotalsResponse,
+  ReportsReadProgramReportData,
+  ReportsReadProgramReportResponse,
+  ReportsExportProgramReportData,
+  ReportsExportProgramReportResponse,
   RoleReadRolesData,
   RoleReadRolesResponse,
   RoleCreateRoleData,
@@ -289,6 +293,29 @@ import type {
   StockReadTransfersResponse,
   StockCreateTransferData,
   StockCreateTransferResponse,
+  StockAuditReadStockAuditsData,
+  StockAuditReadStockAuditsResponse,
+  StockAuditCreateStockAuditData,
+  StockAuditCreateStockAuditResponse,
+  StockAuditReadAuditsDueResponse,
+  StockAuditReadStockAuditData,
+  StockAuditReadStockAuditResponse,
+  StockAuditStartStockAuditData,
+  StockAuditStartStockAuditResponse,
+  StockAuditUpdateStockAuditLinesData,
+  StockAuditUpdateStockAuditLinesResponse,
+  StockAuditAddStockAuditItemData,
+  StockAuditAddStockAuditItemResponse,
+  StockAuditSubmitStockAuditData,
+  StockAuditSubmitStockAuditResponse,
+  StockAuditReturnStockAuditData,
+  StockAuditReturnStockAuditResponse,
+  StockAuditApproveStockAuditData,
+  StockAuditApproveStockAuditResponse,
+  StockAuditCancelStockAuditData,
+  StockAuditCancelStockAuditResponse,
+  StockAuditExportStockAuditData,
+  StockAuditExportStockAuditResponse,
   SupplierReadSuppliersData,
   SupplierReadSuppliersResponse,
   SupplierCreateSupplierData,
@@ -3292,6 +3319,67 @@ export class RecipeService {
   }
 }
 
+export class ReportsService {
+  /**
+   * Read Program Report
+   * Per item, grouped by category: quantity needed, on hand used, to order,
+   * packs, average price per pack and cost, for every order that isn't cancelled.
+   * @param data The data for the request.
+   * @param data.programId
+   * @param data.semesterId
+   * @param data.weekFrom
+   * @param data.weekTo
+   * @returns ProgramReport Successful Response
+   * @throws ApiError
+   */
+  public static readProgramReport(
+    data: ReportsReadProgramReportData,
+  ): CancelablePromise<ReportsReadProgramReportResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/reports/program",
+      query: {
+        program_id: data.programId,
+        semester_id: data.semesterId,
+        week_from: data.weekFrom,
+        week_to: data.weekTo,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Export Program Report
+   * The program report as .xlsx.
+   * @param data The data for the request.
+   * @param data.programId
+   * @param data.semesterId
+   * @param data.weekFrom
+   * @param data.weekTo
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static exportProgramReport(
+    data: ReportsExportProgramReportData,
+  ): CancelablePromise<ReportsExportProgramReportResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/reports/program/export",
+      query: {
+        program_id: data.programId,
+        semester_id: data.semesterId,
+        week_from: data.weekFrom,
+        week_to: data.weekTo,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
 export class RoleService {
   /**
    * Read Roles
@@ -3928,6 +4016,282 @@ export class StockService {
       url: "/api/v1/stock/transfers",
       body: data.requestBody,
       mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
+export class StockAuditService {
+  /**
+   * Read Stock Audits
+   * @param data The data for the request.
+   * @param data.locationId
+   * @param data.status
+   * @param data.skip
+   * @param data.limit
+   * @returns StockAuditsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readStockAudits(
+    data: StockAuditReadStockAuditsData = {},
+  ): CancelablePromise<StockAuditReadStockAuditsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/stock-audits/",
+      query: {
+        location_id: data.locationId,
+        status: data.status,
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Stock Audit
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns StockAuditDetail Successful Response
+   * @throws ApiError
+   */
+  public static createStockAudit(
+    data: StockAuditCreateStockAuditData,
+  ): CancelablePromise<StockAuditCreateStockAuditResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/stock-audits/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Audits Due
+   * This month's audit for every location the user can audit (or none yet).
+   * @returns StockAuditDue Successful Response
+   * @throws ApiError
+   */
+  public static readAuditsDue(): CancelablePromise<StockAuditReadAuditsDueResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/stock-audits/due",
+    })
+  }
+
+  /**
+   * Read Stock Audit
+   * @param data The data for the request.
+   * @param data.id
+   * @returns StockAuditDetail Successful Response
+   * @throws ApiError
+   */
+  public static readStockAudit(
+    data: StockAuditReadStockAuditData,
+  ): CancelablePromise<StockAuditReadStockAuditResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/stock-audits/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Start Stock Audit
+   * Take the snapshot of expected stock and start counting.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns StockAuditDetail Successful Response
+   * @throws ApiError
+   */
+  public static startStockAudit(
+    data: StockAuditStartStockAuditData,
+  ): CancelablePromise<StockAuditStartStockAuditResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/stock-audits/{id}/start",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Stock Audit Lines
+   * Save counts (null = not counted yet), skips, reasons and notes.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns StockAuditDetail Successful Response
+   * @throws ApiError
+   */
+  public static updateStockAuditLines(
+    data: StockAuditUpdateStockAuditLinesData,
+  ): CancelablePromise<StockAuditUpdateStockAuditLinesResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/stock-audits/{id}/lines",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Add Stock Audit Item
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns StockAuditDetail Successful Response
+   * @throws ApiError
+   */
+  public static addStockAuditItem(
+    data: StockAuditAddStockAuditItemData,
+  ): CancelablePromise<StockAuditAddStockAuditItemResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/stock-audits/{id}/lines",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Submit Stock Audit
+   * @param data The data for the request.
+   * @param data.id
+   * @returns StockAuditDetail Successful Response
+   * @throws ApiError
+   */
+  public static submitStockAudit(
+    data: StockAuditSubmitStockAuditData,
+  ): CancelablePromise<StockAuditSubmitStockAuditResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/stock-audits/{id}/submit",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Return Stock Audit
+   * Send a submitted audit back for recounting, with a note.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns StockAuditDetail Successful Response
+   * @throws ApiError
+   */
+  public static returnStockAudit(
+    data: StockAuditReturnStockAuditData,
+  ): CancelablePromise<StockAuditReturnStockAuditResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/stock-audits/{id}/return",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Approve Stock Audit
+   * Approve and post the differences as stock adjustments (not by the submitter).
+   * @param data The data for the request.
+   * @param data.id
+   * @returns StockAuditDetail Successful Response
+   * @throws ApiError
+   */
+  public static approveStockAudit(
+    data: StockAuditApproveStockAuditData,
+  ): CancelablePromise<StockAuditApproveStockAuditResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/stock-audits/{id}/approve",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Cancel Stock Audit
+   * @param data The data for the request.
+   * @param data.id
+   * @returns StockAuditDetail Successful Response
+   * @throws ApiError
+   */
+  public static cancelStockAudit(
+    data: StockAuditCancelStockAuditData,
+  ): CancelablePromise<StockAuditCancelStockAuditResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/stock-audits/{id}/cancel",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Export Stock Audit
+   * Count sheet (to print and fill in) and, unless hidden, the variance report.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static exportStockAudit(
+    data: StockAuditExportStockAuditData,
+  ): CancelablePromise<StockAuditExportStockAuditResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/stock-audits/{id}/export",
+      path: {
+        id: data.id,
+      },
       errors: {
         422: "Validation Error",
       },

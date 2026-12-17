@@ -252,7 +252,12 @@ def create_adjustment(
     return _txn_rows(session, _txn_select().where(StockTransaction.id == txn.id))[0]
 
 
-@router.post("/counts", response_model=StockCountResult, dependencies=COUNT)
+# Spot counts post straight away, with no review: Admin only. Monthly counts go
+# through stock audits (routes/stock_audits.py).
+SPOT_COUNT = [Depends(has_permission("stock:audit_approve"))]
+
+
+@router.post("/counts", response_model=StockCountResult, dependencies=SPOT_COUNT)
 def create_stock_count(
     session: SessionDep, current_user: CurrentUser, count_in: StockCountCreate
 ) -> Any:
