@@ -1381,6 +1381,57 @@ class RecipeTotalsPublic(SQLModel):
     lines: list[RecipeTotalLine]
 
 
+# --- Course plans (template: course week → recipes) ---------------------------------
+class CoursePlanRecipe(AuditFields, table=True):
+    """A recipe planned for one week of a course. Week 1 is the offering's start
+    week. New order requests are pre-filled from the plan. Removing one sets
+    is_active to false."""
+
+    __tablename__ = "course_plan_recipes"
+    __table_args__ = (
+        sa.CheckConstraint("week_no >= 1", name="ck_course_plan_recipes_week"),
+        sa.Index(
+            "uq_course_plan_recipes",
+            "course_id",
+            "week_no",
+            "recipe_id",
+            unique=True,
+            postgresql_where=sa.text("is_active"),
+        ),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    course_id: uuid.UUID = Field(foreign_key="courses.course_id", index=True)
+    week_no: int = Field(ge=1)
+    recipe_id: uuid.UUID = Field(foreign_key="recipes.id", index=True)
+    sort_order: int = Field(default=0)
+
+
+class CoursePlanRecipePublic(SQLModel):
+    id: uuid.UUID
+    week_no: int
+    recipe_id: uuid.UUID
+    recipe_name: str
+    recipe_is_active: bool
+    sort_order: int
+
+
+class CoursePlanPublic(SQLModel):
+    course_id: uuid.UUID
+    course_name: str
+    level: int | None
+    program_id: uuid.UUID | None
+    program_name: str | None
+    weeks: int  # longest active offering or highest planned week (at least 1)
+    can_edit: bool
+    recipes: list[CoursePlanRecipePublic]
+
+
+class CoursePlanWeekIn(SQLModel):
+    """The week's recipes in order; replaces what the week had."""
+
+    recipe_ids: list[uuid.UUID] = Field(default=[], max_length=50)
+
+
 # ---------------------------------------------------------------------------
 # Phase 4: faculty order requests, consolidated weekly orders, purchasing and
 # receiving. Quantities are in the item's base unit. See docs/brain/roadmap.md.
@@ -1657,6 +1708,8 @@ class OrderRequestPublic(SQLModel):
 class OrderRequestDetail(OrderRequestPublic):
     recipes: list[RequestRecipePublic] = []
     items: list[RequestItemTotal] = []
+    course_week: int = 1  # week of the course (1 = the offering's start week)
+    plan_recipe_ids: list[uuid.UUID] = []  # the course plan's recipes for this week
 
 
 class OrderRequestsPublic(SQLModel):
@@ -1705,6 +1758,16 @@ class BoardRow(SQLModel):
     student_count: int
     faculty: list[PersonRef] = []
     request: OrderRequestPublic | None = None
+
+
+class FromPlansResult(SQLModel):
+    """What "Order from course plans" did for each course running that week."""
+
+    created: list[str] = []  # requests created from the plan and submitted
+    already: list[str] = []  # already submitted or consolidated: left alone
+    drafts_left: list[str] = []  # draft or returned request exists: left alone
+    no_plan: list[str] = []  # nothing planned for that course week
+    errors: list[str] = []  # plan couldn't be calculated (request not created)
 
 
 class OrderBoard(SQLModel):

@@ -37,17 +37,18 @@ import { Route as LayoutOfferingsImport } from './routes/_layout/offerings'
 import { Route as LayoutMyCoursesImport } from './routes/_layout/my-courses'
 import { Route as LayoutLocationImport } from './routes/_layout/location'
 import { Route as LayoutInventoryImport } from './routes/_layout/inventory'
-import { Route as LayoutCoursesImport } from './routes/_layout/courses'
 import { Route as LayoutConsumptionImport } from './routes/_layout/consumption'
 import { Route as LayoutCategoryImport } from './routes/_layout/category'
 import { Route as LayoutAdminImport } from './routes/_layout/admin'
 import { Route as LayoutRecipesIndexImport } from './routes/_layout/recipes.index'
 import { Route as LayoutPurchaseOrdersIndexImport } from './routes/_layout/purchase-orders.index'
 import { Route as LayoutOrdersIndexImport } from './routes/_layout/orders.index'
+import { Route as LayoutCoursesIndexImport } from './routes/_layout/courses.index'
 import { Route as LayoutRequestsRequestIdImport } from './routes/_layout/requests.$requestId'
 import { Route as LayoutRecipesRecipeIdImport } from './routes/_layout/recipes.$recipeId'
 import { Route as LayoutPurchaseOrdersPoIdImport } from './routes/_layout/purchase-orders.$poId'
 import { Route as LayoutOrdersOrderIdImport } from './routes/_layout/orders.$orderId'
+import { Route as LayoutCoursesCourseIdImport } from './routes/_layout/courses.$courseId'
 
 // Create/Update Routes
 
@@ -181,11 +182,6 @@ const LayoutInventoryRoute = LayoutInventoryImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 
-const LayoutCoursesRoute = LayoutCoursesImport.update({
-  path: '/courses',
-  getParentRoute: () => LayoutRoute,
-} as any)
-
 const LayoutConsumptionRoute = LayoutConsumptionImport.update({
   path: '/consumption',
   getParentRoute: () => LayoutRoute,
@@ -216,6 +212,11 @@ const LayoutOrdersIndexRoute = LayoutOrdersIndexImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 
+const LayoutCoursesIndexRoute = LayoutCoursesIndexImport.update({
+  path: '/courses/',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
 const LayoutRequestsRequestIdRoute = LayoutRequestsRequestIdImport.update({
   path: '/requests/$requestId',
   getParentRoute: () => LayoutRoute,
@@ -233,6 +234,11 @@ const LayoutPurchaseOrdersPoIdRoute = LayoutPurchaseOrdersPoIdImport.update({
 
 const LayoutOrdersOrderIdRoute = LayoutOrdersOrderIdImport.update({
   path: '/orders/$orderId',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
+const LayoutCoursesCourseIdRoute = LayoutCoursesCourseIdImport.update({
+  path: '/courses/$courseId',
   getParentRoute: () => LayoutRoute,
 } as any)
 
@@ -270,10 +276,6 @@ declare module '@tanstack/react-router' {
     }
     '/_layout/consumption': {
       preLoaderRoute: typeof LayoutConsumptionImport
-      parentRoute: typeof LayoutImport
-    }
-    '/_layout/courses': {
-      preLoaderRoute: typeof LayoutCoursesImport
       parentRoute: typeof LayoutImport
     }
     '/_layout/inventory': {
@@ -360,6 +362,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutIndexImport
       parentRoute: typeof LayoutImport
     }
+    '/_layout/courses/$courseId': {
+      preLoaderRoute: typeof LayoutCoursesCourseIdImport
+      parentRoute: typeof LayoutImport
+    }
     '/_layout/orders/$orderId': {
       preLoaderRoute: typeof LayoutOrdersOrderIdImport
       parentRoute: typeof LayoutImport
@@ -374,6 +380,10 @@ declare module '@tanstack/react-router' {
     }
     '/_layout/requests/$requestId': {
       preLoaderRoute: typeof LayoutRequestsRequestIdImport
+      parentRoute: typeof LayoutImport
+    }
+    '/_layout/courses/': {
+      preLoaderRoute: typeof LayoutCoursesIndexImport
       parentRoute: typeof LayoutImport
     }
     '/_layout/orders/': {
@@ -398,7 +408,6 @@ export const routeTree = rootRoute.addChildren([
     LayoutAdminRoute,
     LayoutCategoryRoute,
     LayoutConsumptionRoute,
-    LayoutCoursesRoute,
     LayoutInventoryRoute,
     LayoutLocationRoute,
     LayoutMyCoursesRoute,
@@ -420,10 +429,12 @@ export const routeTree = rootRoute.addChildren([
     LayoutUnitsRoute,
     LayoutUserroleRoute,
     LayoutIndexRoute,
+    LayoutCoursesCourseIdRoute,
     LayoutOrdersOrderIdRoute,
     LayoutPurchaseOrdersPoIdRoute,
     LayoutRecipesRecipeIdRoute,
     LayoutRequestsRequestIdRoute,
+    LayoutCoursesIndexRoute,
     LayoutOrdersIndexRoute,
     LayoutPurchaseOrdersIndexRoute,
     LayoutRecipesIndexRoute,

@@ -19,6 +19,7 @@ from app.models import (
     ConsolidateIn,
     CourseOffering,
     Courses,
+    FromPlansResult,
     InventoryItem,
     ItemSubCategory,
     LineAdjustIn,
@@ -44,6 +45,7 @@ from app.models import (
     Unit,
 )
 from app.services.academic import people
+from app.services.course_plans import requests_from_plans
 from app.services.order_export import build_order_workbook
 from app.services.orders import (
     OrderError,
@@ -307,6 +309,22 @@ def consolidate_order(
     commit_or_409(session)
     session.refresh(order)
     return _detail(session, scope, order)
+
+
+@router.post("/from-plans", response_model=FromPlansResult)
+def create_requests_from_plans(
+    session: SessionDep, current_user: CurrentUser, body: ConsolidateIn
+) -> Any:
+    """Create and submit the week's requests from the course plans, for every course
+    of the program that has none yet. Consolidate afterwards to build the order."""
+    scope = Scope.of(session, current_user)
+    if not scope.can_consolidate(body.program_id):
+        raise forbidden()
+    result = requests_from_plans(
+        session, body.program_id, body.semester_id, body.week_no, current_user.id
+    )
+    commit_or_409(session)
+    return result
 
 
 # --- orders ---------------------------------------------------------------------------

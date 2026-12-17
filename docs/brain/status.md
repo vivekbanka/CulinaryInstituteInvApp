@@ -25,6 +25,7 @@
 | Stock | stock_levels, stock_transactions, stock_counts | /stock | /stock, /stock-history, /stock-count | ledger is append-only (DB trigger); never below zero |
 | Recipes | recipes, recipe_ingredients | /recipes | /recipes, /recipes/$recipeId | `recipes:read`; owner edits with `write_own`, `write_any` edits all; ingredient grid saved as a whole; totals for N students |
 | Order requests | order_requests, order_request_recipes, order_request_lines | /order-requests | /my-courses, /requests/$requestId | one per offering and week (unique while active); recipe lines recalculated, manual lines checked against level rules; no prices |
+| Course plans | course_plan_recipes | /courses/{id}/plan, /order-requests/{id}/apply-plan | /courses/$courseId | course week → recipes (week 1 = offering start week); new requests pre-filled at the offering's student count |
 | Orders | orders, order_lines, order_line_sources, order_line_adjustments | /orders | /order-board, /orders, /orders/$orderId | one per program, semester, week (unless cancelled); consolidate, adjust, finalize, .xlsx download, approve, mark ordered, receive |
 | Purchase orders | purchase_orders (+ order_lines.purchase_order_id) | /purchase-orders | /purchase-orders, /purchase-orders/$poId | one draft per supplier, semester, week across programs; send, cancel, .xlsx |
 | Consumption | order_requests.consumed_at | /consumption | /consumption | finished weeks → consume transactions; hourly job |
@@ -110,3 +111,13 @@
 - Frontend: Purchase Orders (list, create for week, detail with deliver-by date, note, send, cancel, download), Consumption, Stock Transfers, Dashboard at `/` (CSS bars, no chart library); order page links to its week's POs
 - Tests: `test_purchasing.py` (144 pass, excluding the known recovery-email failure)
 - Local `CIL` not migrated yet: back up, then `uv run alembic upgrade head` and `python app/initial_data.py`
+
+## Course plans (2026-12-16, on feature/phase5-purchasing, not committed)
+- Decided with the user: a weekly plan per course (course week → recipes), not a flat recipe list or reusable modules. New requests are pre-filled from it and stay editable.
+- Migration 0e268bd1d850: `course_plan_recipes` (course_id, week_no ≥ 1, recipe_id, sort_order; unique per course, week and recipe while active)
+- `services/course_plans.py`: `course_week` (request week − offering start week + 1), `planned_recipe_ids` (active recipes only), `apply_plan` (adds missing ones, recalculates). Opening a request applies the plan in a savepoint: if a planned recipe can't be calculated, the request opens empty.
+- API: GET `/courses/{id}/plan` (any user), PUT `/courses/{id}/plan/{week}` with `recipe_ids` replaces the week (`academic:write` + program Director or Admin), POST `/order-requests/{id}/apply-plan`. Request detail has `course_week` and `plan_recipe_ids`.
+- Frontend: course names on Courses link to `/courses/$courseId` (weekly plan editor; Courses page renamed to `courses.index.tsx`). Request page: "Course week N", "Add planned recipes (n)", "Planned" badge.
+- "Order from course plans" (Order Board, `orders:consolidate`): POST `/orders/from-plans` {program, semester, week} → `requests_from_plans` creates and submits a plan-based request for each offering running that week with no request (savepoint per offering); existing requests, including faculty drafts, are left alone and reported (`FromPlansResult`). The page then consolidates and opens the order.
+- Demo data in local `CIL`: 36 Culinary demo recipes (described "Demo Culinary recipe") and plans for all five Spring 2027 demo courses
+- Tests: `test_course_plans.py` (152 pass in total, excluding the known recovery-email failure)

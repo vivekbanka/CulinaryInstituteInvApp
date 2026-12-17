@@ -1,5 +1,5 @@
-import { NativeSelect, Text } from "@chakra-ui/react"
-import { createFileRoute } from "@tanstack/react-router"
+import { Link, NativeSelect, Text } from "@chakra-ui/react"
+import { Link as RouterLink, createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { CourseService, type CoursesPublic } from "@/client"
@@ -8,7 +8,7 @@ import usePrograms from "@/components/Academic/usePrograms"
 import ResourcePage from "@/components/Resource/ResourcePage"
 import usePermissions from "@/hooks/usePermissions"
 
-export const Route = createFileRoute("/_layout/courses")({
+export const Route = createFileRoute("/_layout/courses/")({
   component: Courses,
 })
 
@@ -22,7 +22,7 @@ function Courses() {
   return (
     <ResourcePage<CoursesPublic>
       title="Courses"
-      description="Each course has a level (1–5) and belongs to one program. Item level rules use the course level."
+      description="Each course has a level (1–5) and belongs to one program. Open a course to plan the recipes for each week; new order requests start from that plan."
       queryKey="courses"
       noun="Course"
       defaultSort="course_name"
@@ -60,7 +60,16 @@ function Courses() {
       columns={[
         {
           header: "Name",
-          render: (r) => <Text fontWeight="medium">{r.course_name}</Text>,
+          render: (r) => (
+            <Link asChild color="brand.fg" fontWeight="medium">
+              <RouterLink
+                to="/courses/$courseId"
+                params={{ courseId: r.course_id }}
+              >
+                {r.course_name}
+              </RouterLink>
+            </Link>
+          ),
           sortKey: "course_name",
         },
         {

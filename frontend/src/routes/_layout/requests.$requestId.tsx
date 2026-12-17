@@ -148,6 +148,9 @@ function RequestPage() {
   const recipeName = new Map(
     (r.recipes ?? []).map((x) => [x.id, x.recipe_name]),
   )
+  const onRequest = new Set((r.recipes ?? []).map((x) => x.recipe_id))
+  const planned = new Set(r.plan_recipe_ids ?? [])
+  const missingPlanned = [...planned].filter((id) => !onRequest.has(id)).length
 
   const discard = async () => {
     const ok = await confirm({
@@ -268,15 +271,41 @@ function RequestPage() {
         {/* Recipes ---------------------------------------------------------- */}
         <Box>
           <Flex justify="space-between" align="center" mb={3}>
-            <Heading size="md">1. Recipes</Heading>
+            <Box>
+              <Heading size="md">1. Recipes</Heading>
+              <Text fontSize="xs" color="fg.muted">
+                Course week {r.course_week}
+                {planned.size > 0
+                  ? ` · ${planned.size} recipe(s) in the course plan`
+                  : " · no recipes in the course plan"}
+              </Text>
+            </Box>
             {editable && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setPickRecipe(true)}
-              >
-                <FaPlus /> Add recipe
-              </Button>
+              <HStack>
+                {missingPlanned > 0 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    colorPalette="sage"
+                    loading={busy}
+                    onClick={() =>
+                      run(
+                        () => OrderRequestService.applyCoursePlan({ id: r.id }),
+                        "Planned recipes added.",
+                      )
+                    }
+                  >
+                    Add planned recipes ({missingPlanned})
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setPickRecipe(true)}
+                >
+                  <FaPlus /> Add recipe
+                </Button>
+              </HStack>
             )}
           </Flex>
           {(r.recipes ?? []).length === 0 ? (
@@ -305,6 +334,11 @@ function RequestPage() {
                           {x.recipe_name}
                         </RouterLink>
                       </Link>
+                      {planned.has(x.recipe_id) && (
+                        <Badge ml={2} colorPalette="sage" size="sm">
+                          Planned
+                        </Badge>
+                      )}
                       {!x.recipe_is_active && (
                         <Badge ml={2} colorPalette="red" size="sm">
                           Recipe inactive

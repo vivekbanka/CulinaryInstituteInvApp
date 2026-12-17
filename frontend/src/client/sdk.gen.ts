@@ -25,6 +25,10 @@ import type {
   CourseDeactivateCourseResponse,
   CourseActivateCourseData,
   CourseActivateCourseResponse,
+  CoursePlanReadCoursePlanData,
+  CoursePlanReadCoursePlanResponse,
+  CoursePlanSetCoursePlanWeekData,
+  CoursePlanSetCoursePlanWeekResponse,
   DashboardReadCostsData,
   DashboardReadCostsResponse,
   DashboardReadPriceChangesData,
@@ -117,6 +121,8 @@ import type {
   OrderReadOrderBoardResponse,
   OrderConsolidateOrderData,
   OrderConsolidateOrderResponse,
+  OrderCreateRequestsFromPlansData,
+  OrderCreateRequestsFromPlansResponse,
   OrderReadOrdersData,
   OrderReadOrdersResponse,
   OrderReadOrderData,
@@ -145,6 +151,8 @@ import type {
   OrderRequestReadOrderRequestsResponse,
   OrderRequestOpenOrderRequestData,
   OrderRequestOpenOrderRequestResponse,
+  OrderRequestApplyCoursePlanData,
+  OrderRequestApplyCoursePlanResponse,
   OrderRequestReadOrderRequestData,
   OrderRequestReadOrderRequestResponse,
   OrderRequestAddRequestRecipeData,
@@ -616,6 +624,58 @@ export class CourseService {
       path: {
         id: data.id,
       },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
+export class CoursePlanService {
+  /**
+   * Read Course Plan
+   * @param data The data for the request.
+   * @param data.id
+   * @returns CoursePlanPublic Successful Response
+   * @throws ApiError
+   */
+  public static readCoursePlan(
+    data: CoursePlanReadCoursePlanData,
+  ): CancelablePromise<CoursePlanReadCoursePlanResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/courses/{id}/plan",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Set Course Plan Week
+   * Replace the recipes planned for one course week (in the given order).
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.weekNo
+   * @param data.requestBody
+   * @returns CoursePlanPublic Successful Response
+   * @throws ApiError
+   */
+  public static setCoursePlanWeek(
+    data: CoursePlanSetCoursePlanWeekData,
+  ): CancelablePromise<CoursePlanSetCoursePlanWeekResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/courses/{id}/plan/{week_no}",
+      path: {
+        id: data.id,
+        week_no: data.weekNo,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
       errors: {
         422: "Validation Error",
       },
@@ -1784,6 +1844,29 @@ export class OrderService {
   }
 
   /**
+   * Create Requests From Plans
+   * Create and submit the week's requests from the course plans, for every course
+   * of the program that has none yet. Consolidate afterwards to build the order.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns FromPlansResult Successful Response
+   * @throws ApiError
+   */
+  public static createRequestsFromPlans(
+    data: OrderCreateRequestsFromPlansData,
+  ): CancelablePromise<OrderCreateRequestsFromPlansResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/orders/from-plans",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
    * Read Orders
    * @param data The data for the request.
    * @param data.programId
@@ -2127,6 +2210,29 @@ export class OrderRequestService {
       url: "/api/v1/order-requests/",
       body: data.requestBody,
       mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Apply Course Plan
+   * Add the course plan's recipes for this week that the request doesn't have.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns OrderRequestDetail Successful Response
+   * @throws ApiError
+   */
+  public static applyCoursePlan(
+    data: OrderRequestApplyCoursePlanData,
+  ): CancelablePromise<OrderRequestApplyCoursePlanResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/order-requests/{id}/apply-plan",
+      path: {
+        id: data.id,
+      },
       errors: {
         422: "Validation Error",
       },

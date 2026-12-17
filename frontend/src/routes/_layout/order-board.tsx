@@ -110,6 +110,51 @@ function OrderBoardPage() {
     }
   }
 
+  /** Create and submit every missing request from the course plans, then
+   *  consolidate the week (all levels) and open the order. */
+  const orderFromPlans = async () => {
+    const week_ = {
+      program_id: programId,
+      semester_id: semesterId,
+      week_no: week,
+    }
+    setBusy("plans")
+    try {
+      const res = await OrderService.createRequestsFromPlans({
+        requestBody: week_,
+      })
+      refresh()
+      const notes = [
+        res.drafts_left?.length &&
+          `left as draft (not in the order): ${res.drafts_left.join(", ")}`,
+        res.no_plan?.length &&
+          `no plan for this week: ${res.no_plan.join(", ")}`,
+      ].filter(Boolean)
+      if (res.errors?.length) showErrorToast(res.errors.join("; "))
+      if (!res.created?.length && !res.already?.length) {
+        showErrorToast(
+          notes.length
+            ? `Nothing to order. ${notes.join("; ")}.`
+            : "No course of this program runs in this week.",
+        )
+        return
+      }
+      const o = await OrderService.consolidateOrder({ requestBody: week_ })
+      refresh()
+      showSuccessToast(
+        `${
+          res.created?.length ?? 0
+        } request(s) created from course plans; order consolidated.` +
+          (notes.length ? ` Note: ${notes.join("; ")}.` : ""),
+      )
+      navigate({ to: "/orders/$orderId", params: { orderId: o.id } })
+    } catch (err) {
+      showErrorToast(apiErrorMessage(err))
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const consolidate = async () => {
     setBusy("consolidate")
     try {
@@ -219,6 +264,19 @@ function OrderBoardPage() {
                   Open order
                 </Button>
               </HStack>
+            )}
+            {canConsolidate && (
+              <Button
+                size="sm"
+                variant="outline"
+                colorPalette="sage"
+                onClick={orderFromPlans}
+                loading={busy === "plans"}
+                disabled={rows.length === 0}
+                title="Create every missing request from its course plan, then consolidate all levels into the week's order"
+              >
+                Order from course plans
+              </Button>
             )}
             {canConsolidate && (
               <Button
