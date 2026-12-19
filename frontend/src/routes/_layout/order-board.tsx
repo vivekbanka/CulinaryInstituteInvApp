@@ -11,12 +11,17 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQueries, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { FiClipboard } from "react-icons/fi"
 
-import { type BoardRow, OrderRequestService, OrderService } from "@/client"
+import {
+  type BoardRow,
+  type OrderBoard,
+  OrderRequestService,
+  OrderService,
+} from "@/client"
 import { personLabel } from "@/components/Academic/AssignPeopleDialog"
 import usePrograms from "@/components/Academic/usePrograms"
 import {
@@ -52,42 +57,87 @@ function OrderBoardPage() {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const { semesters, semesterId, setSemesterId, weeks } = useSemesterPicker()
+  // "" = all programs the user manages; each program keeps its own order.
   const [programId, setProgramId] = useState("")
   const [week, setWeek] = useState(1)
   const [returning, setReturning] = useState<BoardRow | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!programId && manageable.length) setProgramId(manageable[0].id)
-  }, [manageable, programId])
-
-  const ready = !!programId && !!semesterId
-  const { data: board, error } = useQuery({
-    queryKey: ["orders", "board", programId, semesterId, week],
-    queryFn: () =>
-      OrderService.readOrderBoard({ programId, semesterId, weekNo: week }),
-    enabled: ready,
+  const allPrograms = !programId
+  const targets = allPrograms
+    ? manageable
+    : manageable.filter((p) => p.id === programId)
+  const ready = targets.length > 0 && !!semesterId
+  const results = useQueries({
+    queries: targets.map((p) => ({
+      queryKey: ["orders", "board", p.id, semesterId, week],
+      queryFn: () =>
+        OrderService.readOrderBoard({
+          programId: p.id,
+          semesterId,
+          weekNo: week,
+        }),
+      enabled: ready,
+    })),
   })
+  const error = results.find((r) => r.error)?.error
+  const loaded = ready && results.every((r) => r.data)
+  const boards: {
+    programId: string
+    programName: string
+    board: OrderBoard
+  }[] = loaded
+    ? targets.map((p, i) => ({
+        programId: p.id,
+        programName: p.name,
+        board: results[i].data as OrderBoard,
+      }))
+    : []
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["orders"] })
     queryClient.invalidateQueries({ queryKey: ["order-requests"] })
   }
 
-  const rows = board?.rows ?? []
+  const rows = boards.flatMap((b) =>
+    b.board.rows.map((row) => ({
+      row,
+      programName: b.programName,
+      order: b.board.order,
+    })),
+  )
   const submitted = rows.filter(
-    (r) =>
+    ({ row: r }) =>
       r.request?.status === "submitted" || r.request?.status === "consolidated",
   ).length
   const missing = rows.filter(
-    (r) =>
+    ({ row: r }) =>
       !r.request ||
       r.request.status === "draft" ||
       r.request.status === "returned",
   ).length
-  const waiting = rows.filter((r) => r.request?.status === "submitted").length
-  const order = board?.order
-  const canConsolidate =
-    can("orders:consolidate") && (!order || order.status === "draft")
+  const orders = boards.filter((b) => b.board.order)
+  // Programs whose week can still be (re)consolidated: no order yet, or a draft.
+  const open = boards.filter(
+    (b) => !b.board.order || b.board.order.status === "draft",
+  )
+  const waitingIn = (b: OrderBoard) =>
+    b.rows.filter((r) => r.request?.status === "submitted").length
+  const toConsolidate = open.filter(
+    (b) => b.board.order || waitingIn(b.board) > 0,
+  )
+  const canConsolidate = can("orders:consolidate") && open.length > 0
+  const weekOf = (id: string) => ({
+    program_id: id,
+    semester_id: semesterId,
+    week_no: week,
+  })
+  const finish = (orderIds: string[], message: string) => {
+    refresh()
+    showSuccessToast(message)
+    // One program: open its order, as before. All programs: stay on the board.
+    if (!allPrograms && orderIds.length === 1)
+      navigate({ to: "/orders/$orderId", params: { orderId: orderIds[0] } })
+  }
 
   const openRequest = async (row: BoardRow) => {
     if (row.request) {
@@ -110,69 +160,90 @@ function OrderBoardPage() {
     }
   }
 
-  /** Create and submit every missing request from the course plans, then
-   *  consolidate the week (all levels) and open the order. */
+  /** For each program whose week is still open: create and submit every
+   *  missing request from the course plans, then consolidate the week. */
   const orderFromPlans = async () => {
-    const week_ = {
-      program_id: programId,
-      semester_id: semesterId,
-      week_no: week,
-    }
     setBusy("plans")
-    try {
-      const res = await OrderService.createRequestsFromPlans({
-        requestBody: week_,
-      })
-      refresh()
-      const notes = [
-        res.drafts_left?.length &&
-          `left as draft (not in the order): ${res.drafts_left.join(", ")}`,
-        res.no_plan?.length &&
-          `no plan for this week: ${res.no_plan.join(", ")}`,
-      ].filter(Boolean)
-      if (res.errors?.length) showErrorToast(res.errors.join("; "))
-      if (!res.created?.length && !res.already?.length) {
+    const orderIds: string[] = []
+    const notes: string[] = []
+    const errors: string[] = []
+    let created = 0
+    for (const b of open) {
+      if (!b.board.rows.length) continue
+      const tag = allPrograms ? `${b.programName}: ` : ""
+      try {
+        const res = await OrderService.createRequestsFromPlans({
+          requestBody: weekOf(b.programId),
+        })
+        created += res.created?.length ?? 0
+        if (res.drafts_left?.length)
+          notes.push(
+            `${tag}left as draft (not in the order): ${res.drafts_left.join(
+              ", ",
+            )}`,
+          )
+        if (res.no_plan?.length)
+          notes.push(`${tag}no plan for this week: ${res.no_plan.join(", ")}`)
+        for (const e of res.errors ?? []) errors.push(`${tag}${e}`)
+        if (!res.created?.length && !res.already?.length) continue
+        const o = await OrderService.consolidateOrder({
+          requestBody: weekOf(b.programId),
+        })
+        orderIds.push(o.id)
+      } catch (err) {
+        errors.push(`${tag}${apiErrorMessage(err)}`)
+      }
+    }
+    setBusy(null)
+    refresh()
+    if (errors.length) showErrorToast(errors.join("; "))
+    const skipped = boards.length - open.length
+    const skippedNote =
+      allPrograms && skipped
+        ? ` ${skipped} program(s) skipped: the week's order is past draft.`
+        : ""
+    if (!orderIds.length) {
+      if (!errors.length)
         showErrorToast(
           notes.length
-            ? `Nothing to order. ${notes.join("; ")}.`
-            : "No course of this program runs in this week.",
+            ? `Nothing to order. ${notes.join("; ")}.${skippedNote}`
+            : `No course runs in this week.${skippedNote}`,
         )
-        return
-      }
-      const o = await OrderService.consolidateOrder({ requestBody: week_ })
-      refresh()
-      showSuccessToast(
-        `${
-          res.created?.length ?? 0
-        } request(s) created from course plans; order consolidated.` +
-          (notes.length ? ` Note: ${notes.join("; ")}.` : ""),
-      )
-      navigate({ to: "/orders/$orderId", params: { orderId: o.id } })
-    } catch (err) {
-      showErrorToast(apiErrorMessage(err))
-    } finally {
-      setBusy(null)
+      return
     }
+    const noteText = notes.length ? ` Note: ${notes.join("; ")}.` : ""
+    finish(
+      orderIds,
+      `${created} request(s) created from course plans; ${orderIds.length} order(s) consolidated.${noteText}${skippedNote}`,
+    )
   }
 
   const consolidate = async () => {
     setBusy("consolidate")
-    try {
-      const o = await OrderService.consolidateOrder({
-        requestBody: {
-          program_id: programId,
-          semester_id: semesterId,
-          week_no: week,
-        },
-      })
-      refresh()
-      showSuccessToast("Order consolidated.")
-      navigate({ to: "/orders/$orderId", params: { orderId: o.id } })
-    } catch (err) {
-      showErrorToast(apiErrorMessage(err))
-    } finally {
-      setBusy(null)
+    const orderIds: string[] = []
+    const errors: string[] = []
+    for (const b of toConsolidate) {
+      try {
+        const o = await OrderService.consolidateOrder({
+          requestBody: weekOf(b.programId),
+        })
+        orderIds.push(o.id)
+      } catch (err) {
+        errors.push(
+          `${allPrograms ? `${b.programName}: ` : ""}${apiErrorMessage(err)}`,
+        )
+      }
     }
+    setBusy(null)
+    if (errors.length) showErrorToast(errors.join("; "))
+    if (orderIds.length)
+      finish(
+        orderIds,
+        allPrograms
+          ? `${orderIds.length} order(s) consolidated.`
+          : "Order consolidated.",
+      )
+    else refresh()
   }
 
   return (
@@ -190,6 +261,7 @@ function OrderBoardPage() {
           value={programId}
           onChange={setProgramId}
           options={manageable.map((p) => ({ value: p.id, label: p.name }))}
+          allLabel="All programs"
         />
         <FilterSelect
           label="Semester"
@@ -219,7 +291,7 @@ function OrderBoardPage() {
         <Text color="fg.muted">You don't direct any program yet.</Text>
       )}
 
-      {ready && board && (
+      {loaded && (
         <>
           <Flex
             gap={6}
@@ -245,25 +317,38 @@ function OrderBoardPage() {
               </Stat.ValueText>
             </Stat.Root>
             <Box flex="1" />
-            {order && (
-              <HStack gap={3}>
-                <OrderStatusBadge status={order.status} />
-                <Text fontSize="sm" color="fg.muted">
-                  {order.line_count} line(s) · {money(order.total_cost)}
-                </Text>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    navigate({
-                      to: "/orders/$orderId",
-                      params: { orderId: order.id },
-                    })
-                  }
-                >
-                  Open order
-                </Button>
-              </HStack>
+            {orders.length > 0 && (
+              <VStack align="stretch" gap={2}>
+                {orders.map(({ programId: id, programName, board: b }) => {
+                  const order = b.order
+                  if (!order) return null
+                  return (
+                    <HStack key={id} gap={3}>
+                      {allPrograms && (
+                        <Text fontSize="sm" fontWeight="medium">
+                          {programName}
+                        </Text>
+                      )}
+                      <OrderStatusBadge status={order.status} />
+                      <Text fontSize="sm" color="fg.muted">
+                        {order.line_count} line(s) · {money(order.total_cost)}
+                      </Text>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          navigate({
+                            to: "/orders/$orderId",
+                            params: { orderId: order.id },
+                          })
+                        }
+                      >
+                        Open order
+                      </Button>
+                    </HStack>
+                  )
+                })}
+              </VStack>
             )}
             {canConsolidate && (
               <Button
@@ -273,7 +358,11 @@ function OrderBoardPage() {
                 onClick={orderFromPlans}
                 loading={busy === "plans"}
                 disabled={rows.length === 0}
-                title="Create every missing request from its course plan, then consolidate all levels into the week's order"
+                title={
+                  allPrograms
+                    ? "For every program: create each missing request from its course plan, then consolidate the program's week order"
+                    : "Create every missing request from its course plan, then consolidate all levels into the week's order"
+                }
               >
                 Order from course plans
               </Button>
@@ -283,12 +372,18 @@ function OrderBoardPage() {
                 size="sm"
                 onClick={consolidate}
                 loading={busy === "consolidate"}
-                disabled={!waiting && !order}
+                disabled={!toConsolidate.length}
                 title={
-                  !waiting && !order ? "No submitted requests yet" : undefined
+                  !toConsolidate.length
+                    ? "No submitted requests yet"
+                    : undefined
                 }
               >
-                {order ? "Re-consolidate" : "Consolidate"}
+                {allPrograms
+                  ? "Consolidate all"
+                  : toConsolidate[0]?.board.order
+                    ? "Re-consolidate"
+                    : "Consolidate"}
               </Button>
             )}
           </Flex>
@@ -311,6 +406,9 @@ function OrderBoardPage() {
             <Table.Root size="sm" bg="bg.panel" borderRadius="md">
               <Table.Header>
                 <Table.Row>
+                  {allPrograms && (
+                    <Table.ColumnHeader>Program</Table.ColumnHeader>
+                  )}
                   <Table.ColumnHeader>Course</Table.ColumnHeader>
                   <Table.ColumnHeader>Level</Table.ColumnHeader>
                   <Table.ColumnHeader>Location</Table.ColumnHeader>
@@ -322,8 +420,9 @@ function OrderBoardPage() {
                 </Table.Row>
               </Table.Header>
               <Table.Body>
-                {rows.map((row) => (
+                {rows.map(({ row, programName, order }) => (
                   <Table.Row key={row.offering_id}>
+                    {allPrograms && <Table.Cell>{programName}</Table.Cell>}
                     <Table.Cell fontWeight="medium">
                       {row.course_name}
                     </Table.Cell>

@@ -139,3 +139,7 @@
 - Spot counts (`POST /stock/counts`, Stock Count page) now need `stock:audit_approve` (Admin). Manual `adjust`/`waste` via `/stock/adjustments` still need `stock:count`.
 - Frontend: Stock Audits list (this month's status per location, filters, New audit), audit page (count sheet with save-on-blur, skip, reason, note, add item, submit, return, approve, cancel, .xlsx count sheet + variance), dashboard alert for audits not posted.
 - Tests: `test_stock_audits.py`; spot-count test now uses Admin (156 pass in total, excluding the known recovery-email failure).
+
+## Order Board: All programs (2026-12-19, feature/order-board-all-programs)
+- Program filter has "All programs" (the default): loads every manageable program's board for the week (one `readOrderBoard` per program), adds a Program column and lists each program's order.
+- "Order from course plans" and "Consolidate all" run program by program (each program still gets its own order); programs whose week order is past draft are skipped and reported. With one program it opens the order as before; with all it stays on the board. Frontend only, no API change.
