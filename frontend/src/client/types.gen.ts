@@ -48,6 +48,7 @@ export type ConsumptionResult = {
 
 export type ConsumptionRow = {
   request_id: string
+  event_id?: string | null
   program_name: string
   course_name: string
   course_level: number | null
@@ -77,6 +78,7 @@ export type CostRow = {
   program_id: string
   program_name: string
   level: number | null
+  is_event?: boolean
   location_name: string
   cost: string
 }
@@ -196,6 +198,119 @@ export type CoursesUpdate = {
 }
 
 export type Dimension = "mass" | "volume" | "count"
+
+export type EventBoardRow = {
+  event_id: string
+  name: string
+  event_type: string
+  event_date: string
+  location_name: string
+  portions: number
+  status: string
+  request?: OrderRequestPublic | null
+}
+
+/**
+ * Estimated (today's prices) until the request is on an order, then actual:
+ * the event's share of each order line (split by requested quantity) × frozen price.
+ */
+export type EventCost = {
+  event_id: string
+  kind: string
+  total: string
+  unpriced_lines: number
+  portions: number
+  per_portion?: string | null
+  budget?: string | null
+  over_budget?: boolean
+  lines?: Array<EventCostLine>
+}
+
+export type EventCostLine = {
+  item_id: string
+  item_code: string
+  item_name: string
+  base_unit_code: string
+  qty: string
+  cost?: string | null
+}
+
+export type EventCreate = {
+  name: string
+  event_type?: EventType
+  program_id: string
+  location_id: string
+  event_date: string
+  portions?: number
+  budget?: number | string | null
+  contact?: string | null
+  note?: string | null
+  need_by_date?: string | null
+}
+
+export type EventPublic = {
+  id: string
+  is_active: boolean
+  created_at: string
+  updated_at?: string | null
+  name: string
+  event_type?: EventType
+  program_id: string
+  location_id: string
+  event_date: string
+  portions?: number
+  budget?: string | null
+  contact?: string | null
+  note?: string | null
+  need_by_date: string
+  semester_id: string
+  semester_name: string
+  week_no: number
+  week_ends: string
+  status: EventStatus
+  program_name: string
+  location_name: string
+  staff?: Array<PersonRef>
+  request_id?: string | null
+  request_status?: RequestStatus | null
+  order_id?: string | null
+  order_status?: OrderStatus | null
+  cost?: string | null
+  can_manage?: boolean
+  can_request?: boolean
+}
+
+export type EventsPublic = {
+  data: Array<EventPublic>
+  count: number
+}
+
+export type EventStaffIn = {
+  user_ids?: Array<string>
+}
+
+export type EventStatus = "planned" | "requested" | "done" | "cancelled"
+
+export type EventType =
+  | "open_house"
+  | "graduation"
+  | "catering"
+  | "competition"
+  | "demo"
+  | "other"
+
+export type EventUpdate = {
+  name?: string | null
+  event_type?: EventType | null
+  program_id?: string | null
+  location_id?: string | null
+  event_date?: string | null
+  need_by_date?: string | null
+  portions?: number | null
+  budget?: number | string | null
+  contact?: string | null
+  note?: string | null
+}
 
 /**
  * What "Order from course plans" did for each course running that week.
@@ -420,6 +535,7 @@ export type OrderBoard = {
   semester_id: string
   week_no: number
   rows: Array<BoardRow>
+  events?: Array<EventBoardRow>
   order?: OrderPublic | null
 }
 
@@ -470,6 +586,7 @@ export type OrderLinePublic = {
   received_packs: string
   unit_price?: string | null
   line_cost?: string | null
+  events?: Array<string>
 }
 
 export type OrderNoteIn = {
@@ -499,7 +616,8 @@ export type OrderPublic = {
 
 export type OrderRequestDetail = {
   id: string
-  offering_id: string
+  offering_id?: string | null
+  event_id?: string | null
   week_no: number
   status: RequestStatus
   is_active: boolean
@@ -533,7 +651,8 @@ export type OrderRequestOpen = {
 
 export type OrderRequestPublic = {
   id: string
-  offering_id: string
+  offering_id?: string | null
+  event_id?: string | null
   week_no: number
   status: RequestStatus
   is_active: boolean
@@ -1712,6 +1831,72 @@ export type DashboardReadPriceChangesData = {
 }
 
 export type DashboardReadPriceChangesResponse = Array<PriceChange>
+
+export type EventReadEventsData = {
+  dateFrom?: string | null
+  dateTo?: string | null
+  eventType?: EventType | null
+  limit?: number
+  programId?: string | null
+  search?: string | null
+  semesterId?: string | null
+  skip?: number
+  status?: EventStatus | null
+  upcoming?: boolean | null
+  weekNo?: number | null
+}
+
+export type EventReadEventsResponse = EventsPublic
+
+export type EventCreateEventData = {
+  requestBody: EventCreate
+}
+
+export type EventCreateEventResponse = EventPublic
+
+export type EventReadEventData = {
+  id: string
+}
+
+export type EventReadEventResponse = EventPublic
+
+export type EventUpdateEventData = {
+  id: string
+  requestBody: EventUpdate
+}
+
+export type EventUpdateEventResponse = EventPublic
+
+export type EventCancelEventData = {
+  id: string
+}
+
+export type EventCancelEventResponse = EventPublic
+
+export type EventSetEventStaffData = {
+  id: string
+  requestBody: EventStaffIn
+}
+
+export type EventSetEventStaffResponse = EventPublic
+
+export type EventOpenEventRequestData = {
+  id: string
+}
+
+export type EventOpenEventRequestResponse = OrderRequestDetail
+
+export type EventReadEventCostData = {
+  id: string
+}
+
+export type EventReadEventCostResponse = EventCost
+
+export type EventExportEventCostData = {
+  id: string
+}
+
+export type EventExportEventCostResponse = unknown
 
 export type InventoryItemReadInventoryItemsData = {
   includeInactive?: boolean

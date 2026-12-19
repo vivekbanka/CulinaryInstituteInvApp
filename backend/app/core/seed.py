@@ -99,6 +99,7 @@ ROLE_CLAIMS = {
         "stock:count",
         "stock:transfer",
         "stock:audit",
+        "events:manage",
         "academic:write",
     ],
     "Admin": [
@@ -116,6 +117,7 @@ ROLE_CLAIMS = {
         "stock:transfer",
         "stock:audit",
         "stock:audit_approve",
+        "events:manage",
         "prices:write",
         "master_data:write",
         "academic:write",

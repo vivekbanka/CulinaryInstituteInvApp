@@ -142,6 +142,8 @@ function RequestPage() {
     )
 
   const editable = !!r.can_edit
+  const eventId = r.event_id ?? null
+  const people = eventId ? "portions" : "students"
   const canReturn =
     can("orders:consolidate") &&
     (r.status === "submitted" || r.status === "consolidated")
@@ -164,7 +166,8 @@ function RequestPage() {
       await OrderRequestService.deleteOrderRequest({ id: r.id })
       queryClient.invalidateQueries({ queryKey: ["order-requests"] })
       showSuccessToast("Request discarded.")
-      navigate({ to: "/my-courses" })
+      if (eventId) navigate({ to: "/events/$eventId", params: { eventId } })
+      else navigate({ to: "/my-courses" })
     } catch (err) {
       showErrorToast(apiErrorMessage(err))
     }
@@ -173,24 +176,34 @@ function RequestPage() {
   return (
     <Container maxW="full" pb={12}>
       <Link asChild fontSize="sm" color="fg.muted" mt={6} display="inline-flex">
-        <RouterLink to="/my-courses">
-          <FiArrowLeft /> My Courses
-        </RouterLink>
+        {eventId ? (
+          <RouterLink to="/events/$eventId" params={{ eventId }}>
+            <FiArrowLeft /> Event
+          </RouterLink>
+        ) : (
+          <RouterLink to="/my-courses">
+            <FiArrowLeft /> My Courses
+          </RouterLink>
+        )}
       </Link>
       <Flex justify="space-between" align="flex-start" wrap="wrap" gap={3}>
         <Box>
           <Heading size="lg" pt={4}>
-            {r.course_name}: week {r.week_no}
+            {eventId
+              ? `${r.course_name}: menu`
+              : `${r.course_name}: week ${r.week_no}`}
           </Heading>
           <HStack mt={2} gap={2} wrap="wrap">
             <RequestStatusBadge status={r.status} />
+            {eventId && <Badge colorPalette="gold">Event</Badge>}
             {r.course_level && (
               <Badge colorPalette="brand">L{r.course_level}</Badge>
             )}
             <Badge variant="outline">{r.location_name}</Badge>
             <Text fontSize="sm" color="fg.muted">
-              {r.program_name ?? "No program"} · {r.semester_name} ·{" "}
-              {r.offering_students} students enrolled
+              {r.program_name ?? "No program"} · {r.semester_name}
+              {eventId ? `, order week ${r.week_no}` : ""} ·{" "}
+              {r.offering_students} {eventId ? "portions" : "students enrolled"}
             </Text>
           </HStack>
           <Text fontSize="sm" color="fg.muted" mt={1}>
@@ -219,7 +232,7 @@ function RequestPage() {
               colorPalette="red"
               onClick={() => setReturning(true)}
             >
-              Return to faculty
+              {eventId ? "Return" : "Return to faculty"}
             </Button>
           )}
           {editable && (
@@ -274,10 +287,13 @@ function RequestPage() {
             <Box>
               <Heading size="md">1. Recipes</Heading>
               <Text fontSize="xs" color="fg.muted">
-                Course week {r.course_week}
-                {planned.size > 0
-                  ? ` · ${planned.size} recipe(s) in the course plan`
-                  : " · no recipes in the course plan"}
+                {eventId
+                  ? "Recipe quantities are per portion"
+                  : `Course week ${r.course_week}${
+                      planned.size > 0
+                        ? ` · ${planned.size} recipe(s) in the course plan`
+                        : " · no recipes in the course plan"
+                    }`}
               </Text>
             </Box>
             {editable && (
@@ -310,15 +326,18 @@ function RequestPage() {
           </Flex>
           {(r.recipes ?? []).length === 0 ? (
             <Text color="fg.muted" fontSize="sm">
-              No recipes yet. Add the recipes taught this week; quantities are
-              calculated from the number of students.
+              {eventId
+                ? "No recipes yet. Add the event's recipes; quantities are calculated from the number of portions."
+                : "No recipes yet. Add the recipes taught this week; quantities are calculated from the number of students."}
             </Text>
           ) : (
             <Table.Root size="sm" bg="bg.panel" borderRadius="md">
               <Table.Header>
                 <Table.Row>
                   <Table.ColumnHeader>Recipe</Table.ColumnHeader>
-                  <Table.ColumnHeader w="140px">Students</Table.ColumnHeader>
+                  <Table.ColumnHeader w="140px">
+                    {eventId ? "Portions" : "Students"}
+                  </Table.ColumnHeader>
                   <Table.ColumnHeader w="1%" />
                 </Table.Row>
               </Table.Header>
@@ -403,7 +422,7 @@ function RequestPage() {
             )}
           </Flex>
           <Text fontSize="sm" color="fg.muted" mb={3}>
-            Recipe lines follow the recipes and student counts; change those to
+            Recipe lines follow the recipes and {people} counts; change those to
             change them. Extra items you add by hand can be removed.
           </Text>
           {(r.items ?? []).length === 0 ? (
@@ -492,7 +511,7 @@ function RequestPage() {
                 id: r.id,
                 requestBody: { recipe_id: recipe.id },
               }),
-            `${recipe.name} added for ${r.offering_students} students.`,
+            `${recipe.name} added for ${r.offering_students} ${people}.`,
           )
         }}
       />

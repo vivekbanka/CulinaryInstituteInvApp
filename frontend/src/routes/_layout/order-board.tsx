@@ -6,13 +6,18 @@ import {
   Flex,
   HStack,
   Heading,
+  Link,
   Stat,
   Table,
   Text,
   VStack,
 } from "@chakra-ui/react"
 import { useQueries, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import {
+  Link as RouterLink,
+  createFileRoute,
+  useNavigate,
+} from "@tanstack/react-router"
 import { useState } from "react"
 import { FiClipboard } from "react-icons/fi"
 
@@ -60,7 +65,10 @@ function OrderBoardPage() {
   // "" = all programs the user manages; each program keeps its own order.
   const [programId, setProgramId] = useState("")
   const [week, setWeek] = useState(1)
-  const [returning, setReturning] = useState<BoardRow | null>(null)
+  const [returning, setReturning] = useState<{
+    name: string
+    requestId: string
+  } | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
 
   const allPrograms = !programId
@@ -105,6 +113,13 @@ function OrderBoardPage() {
       order: b.board.order,
     })),
   )
+  const events = boards.flatMap((b) =>
+    (b.board.events ?? []).map((ev) => ({
+      ev,
+      programName: b.programName,
+      order: b.board.order,
+    })),
+  )
   const submitted = rows.filter(
     ({ row: r }) =>
       r.request?.status === "submitted" || r.request?.status === "consolidated",
@@ -121,7 +136,9 @@ function OrderBoardPage() {
     (b) => !b.board.order || b.board.order.status === "draft",
   )
   const waitingIn = (b: OrderBoard) =>
-    b.rows.filter((r) => r.request?.status === "submitted").length
+    [...b.rows, ...(b.events ?? [])].filter(
+      (r) => r.request?.status === "submitted",
+    ).length
   const toConsolidate = open.filter(
     (b) => b.board.order || waitingIn(b.board) > 0,
   )
@@ -169,12 +186,19 @@ function OrderBoardPage() {
     const errors: string[] = []
     let created = 0
     for (const b of open) {
-      if (!b.board.rows.length) continue
+      const eventsIn = (b.board.events ?? []).filter(
+        (e) =>
+          e.request?.status === "submitted" ||
+          e.request?.status === "consolidated",
+      ).length
+      if (!b.board.rows.length && !eventsIn) continue
       const tag = allPrograms ? `${b.programName}: ` : ""
       try {
-        const res = await OrderService.createRequestsFromPlans({
-          requestBody: weekOf(b.programId),
-        })
+        const res = b.board.rows.length
+          ? await OrderService.createRequestsFromPlans({
+              requestBody: weekOf(b.programId),
+            })
+          : {}
         created += res.created?.length ?? 0
         if (res.drafts_left?.length)
           notes.push(
@@ -185,7 +209,7 @@ function OrderBoardPage() {
         if (res.no_plan?.length)
           notes.push(`${tag}no plan for this week: ${res.no_plan.join(", ")}`)
         for (const e of res.errors ?? []) errors.push(`${tag}${e}`)
-        if (!res.created?.length && !res.already?.length) continue
+        if (!res.created?.length && !res.already?.length && !eventsIn) continue
         const o = await OrderService.consolidateOrder({
           requestBody: weekOf(b.programId),
         })
@@ -388,95 +412,190 @@ function OrderBoardPage() {
             )}
           </Flex>
 
-          {rows.length === 0 ? (
+          {rows.length === 0 && events.length === 0 ? (
             <EmptyState.Root>
               <EmptyState.Content>
                 <EmptyState.Indicator>
                   <FiClipboard />
                 </EmptyState.Indicator>
                 <VStack textAlign="center">
-                  <EmptyState.Title>No courses run this week</EmptyState.Title>
+                  <EmptyState.Title>
+                    No courses or events this week
+                  </EmptyState.Title>
                   <EmptyState.Description>
-                    Offerings appear here for the weeks they run.
+                    Offerings appear here for the weeks they run, events for
+                    their order week.
                   </EmptyState.Description>
                 </VStack>
               </EmptyState.Content>
             </EmptyState.Root>
           ) : (
-            <Table.Root size="sm" bg="bg.panel" borderRadius="md">
-              <Table.Header>
-                <Table.Row>
-                  {allPrograms && (
-                    <Table.ColumnHeader>Program</Table.ColumnHeader>
-                  )}
-                  <Table.ColumnHeader>Course</Table.ColumnHeader>
-                  <Table.ColumnHeader>Level</Table.ColumnHeader>
-                  <Table.ColumnHeader>Location</Table.ColumnHeader>
-                  <Table.ColumnHeader>Students</Table.ColumnHeader>
-                  <Table.ColumnHeader>Faculty</Table.ColumnHeader>
-                  <Table.ColumnHeader>Request</Table.ColumnHeader>
-                  <Table.ColumnHeader>Entered by</Table.ColumnHeader>
-                  <Table.ColumnHeader w="1%" />
-                </Table.Row>
-              </Table.Header>
-              <Table.Body>
-                {rows.map(({ row, programName, order }) => (
-                  <Table.Row key={row.offering_id}>
-                    {allPrograms && <Table.Cell>{programName}</Table.Cell>}
-                    <Table.Cell fontWeight="medium">
-                      {row.course_name}
-                    </Table.Cell>
-                    <Table.Cell>
-                      {row.course_level ? `L${row.course_level}` : "–"}
-                    </Table.Cell>
-                    <Table.Cell>{row.location_name}</Table.Cell>
-                    <Table.Cell>{row.student_count}</Table.Cell>
-                    <Table.Cell>
-                      {row.faculty?.length ? (
-                        row.faculty.map(personLabel).join(", ")
-                      ) : (
-                        <Text color="fg.muted">Unassigned</Text>
+            <>
+              {rows.length > 0 && (
+                <Table.Root size="sm" bg="bg.panel" borderRadius="md">
+                  <Table.Header>
+                    <Table.Row>
+                      {allPrograms && (
+                        <Table.ColumnHeader>Program</Table.ColumnHeader>
                       )}
-                    </Table.Cell>
-                    <Table.Cell>
-                      <RequestStatusBadge status={row.request?.status} />
-                    </Table.Cell>
-                    <Table.Cell>
-                      {row.request?.created_by
-                        ? personLabel(row.request.created_by)
-                        : "–"}
-                    </Table.Cell>
-                    <Table.Cell>
-                      <HStack justify="flex-end" gap={1}>
-                        {(row.request || can("orders:request_program")) && (
-                          <Button
-                            size="xs"
-                            variant="outline"
-                            loading={busy === row.offering_id}
-                            onClick={() => openRequest(row)}
-                          >
-                            {row.request ? "Open" : "Enter request"}
-                          </Button>
-                        )}
-                        {can("orders:consolidate") &&
-                          (row.request?.status === "submitted" ||
-                            (row.request?.status === "consolidated" &&
-                              order?.status === "draft")) && (
-                            <Button
-                              size="xs"
-                              variant="ghost"
-                              colorPalette="red"
-                              onClick={() => setReturning(row)}
-                            >
-                              Return
-                            </Button>
+                      <Table.ColumnHeader>Course</Table.ColumnHeader>
+                      <Table.ColumnHeader>Level</Table.ColumnHeader>
+                      <Table.ColumnHeader>Location</Table.ColumnHeader>
+                      <Table.ColumnHeader>Students</Table.ColumnHeader>
+                      <Table.ColumnHeader>Faculty</Table.ColumnHeader>
+                      <Table.ColumnHeader>Request</Table.ColumnHeader>
+                      <Table.ColumnHeader>Entered by</Table.ColumnHeader>
+                      <Table.ColumnHeader w="1%" />
+                    </Table.Row>
+                  </Table.Header>
+                  <Table.Body>
+                    {rows.map(({ row, programName, order }) => (
+                      <Table.Row key={row.offering_id}>
+                        {allPrograms && <Table.Cell>{programName}</Table.Cell>}
+                        <Table.Cell fontWeight="medium">
+                          {row.course_name}
+                        </Table.Cell>
+                        <Table.Cell>
+                          {row.course_level ? `L${row.course_level}` : "–"}
+                        </Table.Cell>
+                        <Table.Cell>{row.location_name}</Table.Cell>
+                        <Table.Cell>{row.student_count}</Table.Cell>
+                        <Table.Cell>
+                          {row.faculty?.length ? (
+                            row.faculty.map(personLabel).join(", ")
+                          ) : (
+                            <Text color="fg.muted">Unassigned</Text>
                           )}
-                      </HStack>
-                    </Table.Cell>
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table.Root>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <RequestStatusBadge status={row.request?.status} />
+                        </Table.Cell>
+                        <Table.Cell>
+                          {row.request?.created_by
+                            ? personLabel(row.request.created_by)
+                            : "–"}
+                        </Table.Cell>
+                        <Table.Cell>
+                          <HStack justify="flex-end" gap={1}>
+                            {(row.request || can("orders:request_program")) && (
+                              <Button
+                                size="xs"
+                                variant="outline"
+                                loading={busy === row.offering_id}
+                                onClick={() => openRequest(row)}
+                              >
+                                {row.request ? "Open" : "Enter request"}
+                              </Button>
+                            )}
+                            {can("orders:consolidate") &&
+                              (row.request?.status === "submitted" ||
+                                (row.request?.status === "consolidated" &&
+                                  order?.status === "draft")) && (
+                                <Button
+                                  size="xs"
+                                  variant="ghost"
+                                  colorPalette="red"
+                                  onClick={() =>
+                                    setReturning({
+                                      name: row.course_name,
+                                      requestId: row.request?.id as string,
+                                    })
+                                  }
+                                >
+                                  Return
+                                </Button>
+                              )}
+                          </HStack>
+                        </Table.Cell>
+                      </Table.Row>
+                    ))}
+                  </Table.Body>
+                </Table.Root>
+              )}
+              {events.length > 0 && (
+                <Box mt={8}>
+                  <Heading size="md" mb={1}>
+                    Events
+                  </Heading>
+                  <Text fontSize="sm" color="fg.muted" mb={3}>
+                    Events ordered with this week's order. Submitted menus are
+                    consolidated with the course requests.
+                  </Text>
+                  <Table.Root size="sm" bg="bg.panel" borderRadius="md">
+                    <Table.Header>
+                      <Table.Row>
+                        {allPrograms && (
+                          <Table.ColumnHeader>Program</Table.ColumnHeader>
+                        )}
+                        <Table.ColumnHeader>Event</Table.ColumnHeader>
+                        <Table.ColumnHeader>Date</Table.ColumnHeader>
+                        <Table.ColumnHeader>Location</Table.ColumnHeader>
+                        <Table.ColumnHeader>Portions</Table.ColumnHeader>
+                        <Table.ColumnHeader>Menu</Table.ColumnHeader>
+                        <Table.ColumnHeader w="1%" />
+                      </Table.Row>
+                    </Table.Header>
+                    <Table.Body>
+                      {events.map(({ ev, programName, order }) => (
+                        <Table.Row key={ev.event_id}>
+                          {allPrograms && (
+                            <Table.Cell>{programName}</Table.Cell>
+                          )}
+                          <Table.Cell fontWeight="medium">
+                            <Link asChild color="brand.fg">
+                              <RouterLink
+                                to="/events/$eventId"
+                                params={{ eventId: ev.event_id }}
+                              >
+                                {ev.name}
+                              </RouterLink>
+                            </Link>
+                          </Table.Cell>
+                          <Table.Cell>{ev.event_date}</Table.Cell>
+                          <Table.Cell>{ev.location_name}</Table.Cell>
+                          <Table.Cell>{ev.portions}</Table.Cell>
+                          <Table.Cell>
+                            <RequestStatusBadge status={ev.request?.status} />
+                          </Table.Cell>
+                          <Table.Cell>
+                            <HStack justify="flex-end" gap={1}>
+                              {ev.request && (
+                                <Button size="xs" variant="outline" asChild>
+                                  <RouterLink
+                                    to="/requests/$requestId"
+                                    params={{ requestId: ev.request.id }}
+                                  >
+                                    Open
+                                  </RouterLink>
+                                </Button>
+                              )}
+                              {can("orders:consolidate") &&
+                                (ev.request?.status === "submitted" ||
+                                  (ev.request?.status === "consolidated" &&
+                                    order?.status === "draft")) && (
+                                  <Button
+                                    size="xs"
+                                    variant="ghost"
+                                    colorPalette="red"
+                                    onClick={() =>
+                                      setReturning({
+                                        name: ev.name,
+                                        requestId: ev.request?.id as string,
+                                      })
+                                    }
+                                  >
+                                    Return
+                                  </Button>
+                                )}
+                            </HStack>
+                          </Table.Cell>
+                        </Table.Row>
+                      ))}
+                    </Table.Body>
+                  </Table.Root>
+                </Box>
+              )}
+            </>
           )}
         </>
       )}
@@ -484,7 +603,7 @@ function OrderBoardPage() {
       <ResourceFormDialog
         open={!!returning}
         onOpenChange={(o) => !o && setReturning(null)}
-        title={`Return: ${returning?.course_name ?? ""}`}
+        title={`Return: ${returning?.name ?? ""}`}
         description="The faculty member sees your note, changes the request and submits it again."
         fields={RETURN_FIELDS}
         initial={RETURN_INITIAL}
@@ -492,7 +611,7 @@ function OrderBoardPage() {
         submitLabel="Return"
         onSubmit={async (v) => {
           await OrderRequestService.returnOrderRequest({
-            id: returning?.request?.id as string,
+            id: returning?.requestId as string,
             requestBody: { note: v.note },
           })
           refresh()

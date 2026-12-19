@@ -45,12 +45,14 @@ import { Route as LayoutStockAuditsIndexImport } from './routes/_layout/stock-au
 import { Route as LayoutRecipesIndexImport } from './routes/_layout/recipes.index'
 import { Route as LayoutPurchaseOrdersIndexImport } from './routes/_layout/purchase-orders.index'
 import { Route as LayoutOrdersIndexImport } from './routes/_layout/orders.index'
+import { Route as LayoutEventsIndexImport } from './routes/_layout/events.index'
 import { Route as LayoutCoursesIndexImport } from './routes/_layout/courses.index'
 import { Route as LayoutStockAuditsAuditIdImport } from './routes/_layout/stock-audits.$auditId'
 import { Route as LayoutRequestsRequestIdImport } from './routes/_layout/requests.$requestId'
 import { Route as LayoutRecipesRecipeIdImport } from './routes/_layout/recipes.$recipeId'
 import { Route as LayoutPurchaseOrdersPoIdImport } from './routes/_layout/purchase-orders.$poId'
 import { Route as LayoutOrdersOrderIdImport } from './routes/_layout/orders.$orderId'
+import { Route as LayoutEventsEventIdImport } from './routes/_layout/events.$eventId'
 import { Route as LayoutCoursesCourseIdImport } from './routes/_layout/courses.$courseId'
 
 // Create/Update Routes
@@ -225,6 +227,11 @@ const LayoutOrdersIndexRoute = LayoutOrdersIndexImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 
+const LayoutEventsIndexRoute = LayoutEventsIndexImport.update({
+  path: '/events/',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
 const LayoutCoursesIndexRoute = LayoutCoursesIndexImport.update({
   path: '/courses/',
   getParentRoute: () => LayoutRoute,
@@ -252,6 +259,11 @@ const LayoutPurchaseOrdersPoIdRoute = LayoutPurchaseOrdersPoIdImport.update({
 
 const LayoutOrdersOrderIdRoute = LayoutOrdersOrderIdImport.update({
   path: '/orders/$orderId',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
+const LayoutEventsEventIdRoute = LayoutEventsEventIdImport.update({
+  path: '/events/$eventId',
   getParentRoute: () => LayoutRoute,
 } as any)
 
@@ -388,6 +400,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutCoursesCourseIdImport
       parentRoute: typeof LayoutImport
     }
+    '/_layout/events/$eventId': {
+      preLoaderRoute: typeof LayoutEventsEventIdImport
+      parentRoute: typeof LayoutImport
+    }
     '/_layout/orders/$orderId': {
       preLoaderRoute: typeof LayoutOrdersOrderIdImport
       parentRoute: typeof LayoutImport
@@ -410,6 +426,10 @@ declare module '@tanstack/react-router' {
     }
     '/_layout/courses/': {
       preLoaderRoute: typeof LayoutCoursesIndexImport
+      parentRoute: typeof LayoutImport
+    }
+    '/_layout/events/': {
+      preLoaderRoute: typeof LayoutEventsIndexImport
       parentRoute: typeof LayoutImport
     }
     '/_layout/orders/': {
@@ -461,12 +481,14 @@ export const routeTree = rootRoute.addChildren([
     LayoutUserroleRoute,
     LayoutIndexRoute,
     LayoutCoursesCourseIdRoute,
+    LayoutEventsEventIdRoute,
     LayoutOrdersOrderIdRoute,
     LayoutPurchaseOrdersPoIdRoute,
     LayoutRecipesRecipeIdRoute,
     LayoutRequestsRequestIdRoute,
     LayoutStockAuditsAuditIdRoute,
     LayoutCoursesIndexRoute,
+    LayoutEventsIndexRoute,
     LayoutOrdersIndexRoute,
     LayoutPurchaseOrdersIndexRoute,
     LayoutRecipesIndexRoute,

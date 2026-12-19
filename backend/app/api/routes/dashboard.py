@@ -36,13 +36,14 @@ from app.services.orders import Scope
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 PRICE_VIEWERS = ("orders:view_program", "orders:approve_purchasing", "prices:write")
+EVENT = "event"  # cost series key for event requests (levels are ints or None)
 
 
 def _levels_by_line(
     session: SessionDep, line_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, dict[int | None, Decimal]]:
-    """order line → course level → requested quantity behind it."""
-    out: dict[uuid.UUID, dict[int | None, Decimal]] = defaultdict(
+) -> dict[uuid.UUID, dict[int | str | None, Decimal]]:
+    """order line → course level (or EVENT) → requested quantity behind it."""
+    out: dict[uuid.UUID, dict[int | str | None, Decimal]] = defaultdict(
         lambda: defaultdict(Decimal)
     )
     if not line_ids:
@@ -52,18 +53,19 @@ def _levels_by_line(
             col(OrderLineSource.order_line_id),
             col(OrderRequestLine.qty),
             col(Courses.level),
+            col(OrderRequest.event_id),
         )
         .join(
             OrderRequestLine,
             col(OrderRequestLine.id) == OrderLineSource.request_line_id,
         )
         .join(OrderRequest, col(OrderRequest.id) == OrderRequestLine.request_id)
-        .join(CourseOffering, col(CourseOffering.id) == OrderRequest.offering_id)
-        .join(Courses, col(Courses.course_id) == CourseOffering.course_id)
+        .outerjoin(CourseOffering, col(CourseOffering.id) == OrderRequest.offering_id)
+        .outerjoin(Courses, col(Courses.course_id) == CourseOffering.course_id)
         .where(col(OrderLineSource.order_line_id).in_(line_ids))
     ).all()
-    for line_id, qty, level in rows:
-        out[line_id][level] += Decimal(qty)
+    for line_id, qty, level, event_id in rows:
+        out[line_id][EVENT if event_id else level] += Decimal(qty)
     return out
 
 
@@ -111,7 +113,9 @@ def read_costs(
         loc.location_id: loc.location_name
         for loc in session.exec(select(Locations)).all()
     }
-    totals: dict[tuple[int, uuid.UUID, int | None, str], Decimal] = defaultdict(Decimal)
+    totals: dict[tuple[int, uuid.UUID, int | str | None, str], Decimal] = defaultdict(
+        Decimal
+    )
     for ln in lines:
         order = orders[ln.order_id]
         cost = Decimal(ln.unit_price_snapshot) * Decimal(ln.packs)  # type: ignore[arg-type]
@@ -125,13 +129,21 @@ def read_costs(
             week_no=week,
             program_id=pid,
             program_name=programs[pid],
-            level=level,
+            level=None if level == EVENT else level,
+            is_event=level == EVENT,
             location_name=loc,
             cost=cost.quantize(Decimal("0.01")),
         )
         for (week, pid, level, loc), cost in totals.items()
     ]
-    rows.sort(key=lambda r: (r.week_no, r.program_name, r.level or 99, r.location_name))
+    rows.sort(
+        key=lambda r: (
+            r.week_no,
+            r.program_name,
+            100 if r.is_event else r.level or 99,
+            r.location_name,
+        )
+    )
     return CostReport(
         semester_id=semester_id,
         rows=rows,

@@ -9,6 +9,9 @@ Access (docs/brain/roles.md), enforced here and not only in the screens:
 - `orders:request_program`: requests for any offering in programs the user directs
 - `orders:view_program`: read requests and orders in those programs
 - `academic:all` widens both to every program
+- event requests (`event_id` set, no offering): Faculty in `event_staff` edit with
+  `orders:request_own`; Directors with `orders:request_program` in the event's program.
+  They join the program's weekly order like a course request (plans/event-orders.md).
 """
 
 import uuid
@@ -23,6 +26,9 @@ from app.api.permissions import get_user_permissions
 from app.models import (
     CourseOffering,
     Courses,
+    Event,
+    EventStaff,
+    EventStatus,
     InventoryItem,
     LineSource,
     OfferingFaculty,
@@ -139,6 +145,90 @@ def request_access(
     if scope.can_view_program(course.program_id):
         return "view"
     return None
+
+
+def staffs(session: Session, user_id: uuid.UUID, event_id: uuid.UUID) -> bool:
+    return (
+        session.exec(
+            select(EventStaff.id).where(
+                EventStaff.event_id == event_id,
+                EventStaff.user_id == user_id,
+                col(EventStaff.is_active).is_(True),
+            )
+        ).first()
+        is not None
+    )
+
+
+def event_access(session: Session, scope: Scope, event: Event) -> str | None:
+    """Access to an event's request: 'edit', 'view', or None. A cancelled event is
+    read-only."""
+    staffed = staffs(session, scope.user.id, event.id)
+    editable = event.is_active and event.status != EventStatus.cancelled
+    if editable and (
+        (scope.has("orders:request_program") and scope.in_program(event.program_id))
+        or (scope.has("orders:request_own") and (scope.all_programs or staffed))
+    ):
+        return "edit"
+    if scope.can_view_program(event.program_id) or staffed:
+        return "view"
+    return None
+
+
+@dataclass
+class RequestCtx:
+    """What a request belongs to: a course offering or an event."""
+
+    request: OrderRequest
+    offering: CourseOffering | None
+    course: Courses | None
+    event: Event | None
+
+    @property
+    def program_id(self) -> uuid.UUID | None:
+        return self.event.program_id if self.event else self.course.program_id  # type: ignore[union-attr]
+
+    @property
+    def semester_id(self) -> uuid.UUID:
+        return self.event.semester_id if self.event else self.offering.semester_id  # type: ignore[union-attr]
+
+    @property
+    def location_id(self) -> uuid.UUID:
+        return self.event.location_id if self.event else self.offering.location_id  # type: ignore[union-attr]
+
+    @property
+    def level(self) -> int | None:
+        """Course level for the item rules; events have none (no rules apply)."""
+        return None if self.event else self.course.level  # type: ignore[union-attr]
+
+    @property
+    def name(self) -> str:
+        return self.event.name if self.event else self.course.course_name  # type: ignore[union-attr]
+
+    @property
+    def default_count(self) -> int:
+        """Students of the offering, or the event's portions."""
+        return self.event.portions if self.event else self.offering.student_count  # type: ignore[union-attr]
+
+
+def request_ctx(session: Session, request: OrderRequest) -> RequestCtx:
+    if request.event_id is not None:
+        event = session.get(Event, request.event_id)
+        if event is None:
+            raise OrderError("Event not found")
+        return RequestCtx(request, None, None, event)
+    offering = session.get(CourseOffering, request.offering_id)
+    course = session.get(Courses, offering.course_id) if offering else None
+    if offering is None or course is None:
+        raise OrderError("Offering not found")
+    return RequestCtx(request, offering, course, None)
+
+
+def ctx_access(session: Session, scope: Scope, ctx: RequestCtx) -> str | None:
+    if ctx.event is not None:
+        return event_access(session, scope, ctx.event)
+    assert ctx.offering is not None and ctx.course is not None
+    return request_access(session, scope, ctx.offering, ctx.course)
 
 
 # --- requests ------------------------------------------------------------------------
@@ -264,6 +354,39 @@ def week_requests(
     return [(r, o, c) for r, o, c in rows]
 
 
+def week_event_requests(
+    session: Session, program_id: uuid.UUID, semester_id: uuid.UUID, week_no: int
+) -> list[tuple[OrderRequest, Event]]:
+    """Active requests of the program's events ordered that week (not cancelled)."""
+    rows = session.exec(
+        select(OrderRequest, Event)
+        .join(Event, col(Event.id) == OrderRequest.event_id)
+        .where(
+            Event.program_id == program_id,
+            Event.semester_id == semester_id,
+            Event.week_no == week_no,
+            col(Event.is_active).is_(True),
+            Event.status != EventStatus.cancelled,
+            OrderRequest.week_no == week_no,
+            col(OrderRequest.is_active).is_(True),
+        )
+    ).all()
+    return [(r, e) for r, e in rows]
+
+
+def week_all_requests(
+    session: Session, program_id: uuid.UUID, semester_id: uuid.UUID, week_no: int
+) -> list[tuple[OrderRequest, uuid.UUID]]:
+    """Course and event requests of the week, with the location they draw stock at."""
+    return [
+        (r, o.location_id)
+        for r, o, _ in week_requests(session, program_id, semester_id, week_no)
+    ] + [
+        (r, e.location_id)
+        for r, e in week_event_requests(session, program_id, semester_id, week_no)
+    ]
+
+
 def open_order(
     session: Session, program_id: uuid.UUID, semester_id: uuid.UUID, week_no: int
 ) -> Order | None:
@@ -307,8 +430,10 @@ def consolidate(
             f"The week's order is {_label(order.status)}; reopen it to change it"
         )
     rows = [
-        (r, o)
-        for r, o, _ in week_requests(session, program_id, semester_id, week_no)
+        (r, location_id)
+        for r, location_id in week_all_requests(
+            session, program_id, semester_id, week_no
+        )
         if r.status in IN_ORDER
         and (r.order_id is None or order is None or r.order_id == order.id)
     ]
@@ -332,7 +457,7 @@ def consolidate(
         line.is_active, line.updated_at, line.updated_by_id = False, now, user_id
         session.add(line)
 
-    location_of = {r.id: o.location_id for r, o in rows}
+    location_of = {r.id: location_id for r, location_id in rows}
     need: dict[tuple[uuid.UUID, uuid.UUID], Decimal] = defaultdict(Decimal)
     sources: dict[tuple[uuid.UUID, uuid.UUID], list[uuid.UUID]] = defaultdict(list)
     for rl in active_request_lines(session, list(location_of)):
@@ -430,7 +555,7 @@ def reopen_request(
     if order is not None:
         others = [
             r
-            for r, _, _ in week_requests(
+            for r, _ in week_all_requests(
                 session, order.program_id, order.semester_id, order.week_no
             )
             if r.status in IN_ORDER

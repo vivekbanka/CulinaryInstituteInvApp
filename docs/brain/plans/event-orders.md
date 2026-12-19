@@ -1,4 +1,4 @@
-# Plan: ad-hoc event orders (proposed 2026-12-18, not built)
+# Plan: ad-hoc event orders (proposed 2026-12-18, built 2026-12-19: see status.md)
 
 The school runs events that aren't part of any course week, such as Open House, Graduation Buffet, a donor dinner, catering for another department or a competition. Staff need to order for them outside the course plans. About 1.5 weeks.
 

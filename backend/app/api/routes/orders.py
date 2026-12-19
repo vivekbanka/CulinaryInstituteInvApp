@@ -19,6 +19,9 @@ from app.models import (
     ConsolidateIn,
     CourseOffering,
     Courses,
+    Event,
+    EventBoardRow,
+    EventStatus,
     FromPlansResult,
     InventoryItem,
     ItemSubCategory,
@@ -32,9 +35,11 @@ from app.models import (
     OrderLine,
     OrderLineAdjustment,
     OrderLinePublic,
+    OrderLineSource,
     OrderNoteIn,
     OrderPublic,
     OrderRequest,
+    OrderRequestLine,
     OrdersPublic,
     OrderStatus,
     Program,
@@ -57,6 +62,7 @@ from app.services.orders import (
     open_order,
     receive,
     transition,
+    week_event_requests,
     week_requests,
 )
 from app.services.stock import StockError
@@ -162,6 +168,22 @@ def _detail(session: SessionDep, scope: Scope, order: Order) -> OrderDetail:
     suppliers = {
         s.supplier_id: s.supplier_name for s in session.exec(select(Suppliers)).all()
     }
+    event_names: dict[uuid.UUID, set[str]] = {}
+    for line_id, name in session.exec(
+        select(OrderLineSource.order_line_id, Event.name)
+        .join(
+            OrderRequestLine,
+            col(OrderRequestLine.id) == OrderLineSource.request_line_id,
+        )
+        .join(OrderRequest, col(OrderRequest.id) == OrderRequestLine.request_id)
+        .join(Event, col(Event.id) == OrderRequest.event_id)
+        .where(
+            col(OrderLineSource.order_line_id).in_(
+                [ln.id for ln in lines] or [uuid.uuid4()]
+            )
+        )
+    ).all():
+        event_names.setdefault(line_id, set()).add(name)
     out = []
     for ln in lines:
         item = items[ln.item_id]
@@ -196,6 +218,7 @@ def _detail(session: SessionDep, scope: Scope, order: Order) -> OrderDetail:
                 line_cost=Decimal(price) * Decimal(ln.packs)
                 if price is not None
                 else None,
+                events=sorted(event_names.get(ln.id, set())),
             )
         )
     out.sort(
@@ -282,12 +305,44 @@ def read_order_board(
         )
         for o, c in offerings
     ]
+    events = session.exec(
+        select(Event)
+        .where(
+            Event.program_id == program_id,
+            Event.semester_id == semester_id,
+            Event.week_no == week_no,
+            col(Event.is_active).is_(True),
+            Event.status != EventStatus.cancelled,
+        )
+        .order_by(col(Event.event_date), col(Event.name))
+    ).all()
+    event_reqs = {
+        r.event_id: r
+        for r, _ in week_event_requests(session, program_id, semester_id, week_no)
+    }
+    event_pubs = {
+        p.event_id: p
+        for p in request_publics(session, scope, list(event_reqs.values()))
+    }
     order = open_order(session, program_id, semester_id, week_no)
     return OrderBoard(
         program_id=program_id,
         semester_id=semester_id,
         week_no=week_no,
         rows=rows,
+        events=[
+            EventBoardRow(
+                event_id=e.id,
+                name=e.name,
+                event_type=str(getattr(e.event_type, "value", e.event_type)),
+                event_date=e.event_date,
+                location_name=locations.get(e.location_id, ""),
+                portions=e.portions,
+                status=str(getattr(e.status, "value", e.status)),
+                request=event_pubs.get(e.id),
+            )
+            for e in events
+        ],
         order=_order_publics(session, [order])[0] if order else None,
     )
 

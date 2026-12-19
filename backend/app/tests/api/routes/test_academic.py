@@ -1,5 +1,6 @@
 """Phase 2: programs, courses (level/program), semesters, offerings, assignment, scope."""
 
+import random
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -59,6 +60,27 @@ def ok(r: Any) -> dict[str, Any]:
     return r.json()
 
 
+def far_semester(
+    client: TestClient, headers: dict[str, str], name: str, year: int
+) -> dict[str, Any]:
+    """A 10-week semester far in the future. Semesters can't overlap and the test
+    database keeps them between runs, so try other random slots on a clash."""
+    for _ in range(50):
+        start = datetime(year, 1, 1) + timedelta(days=200 * random.randrange(5000))
+        r = client.post(
+            f"{API}/semesters/",
+            headers=headers,
+            json={
+                "semester_name": name,
+                "start_date": start.date().isoformat(),
+                "end_date": (start + timedelta(days=69)).date().isoformat(),
+            },
+        )
+        if r.status_code == 200 or "overlaps" not in r.text:
+            return ok(r)
+    raise AssertionError("No free semester slot found")
+
+
 @pytest.fixture(scope="module")
 def world(client: TestClient, admin: Person, director: Person) -> dict[str, Any]:
     """Two programs (director runs only the first), a semester, a location, two courses."""
@@ -84,19 +106,7 @@ def world(client: TestClient, admin: Person, director: Person) -> dict[str, Any]
             json={"user_id": director.id},
         )
     )
-    # Semesters can't overlap: place this one far in the future, unique per run.
-    start = datetime(2100, 1, 1) + timedelta(days=200 * (hash(tag) % 1000))
-    sem = ok(
-        client.post(
-            f"{API}/semesters/",
-            headers=admin.headers,
-            json={
-                "semester_name": f"Sem {tag}",
-                "start_date": start.date().isoformat(),
-                "end_date": (start + timedelta(days=69)).date().isoformat(),
-            },
-        )
-    )
+    sem = far_semester(client, admin.headers, f"Sem {tag}", 2100)
     loc = ok(
         client.post(
             f"{API}/locations/",

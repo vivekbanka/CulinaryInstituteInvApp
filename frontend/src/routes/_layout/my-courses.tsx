@@ -72,6 +72,7 @@ function MyCourses() {
 
   const byOffering = new Map<string, Map<number, OrderRequestPublic>>()
   for (const r of requests?.data ?? []) {
+    if (!r.offering_id) continue // event requests live on the Events page
     if (!byOffering.has(r.offering_id)) byOffering.set(r.offering_id, new Map())
     byOffering.get(r.offering_id)?.set(r.week_no, r)
   }

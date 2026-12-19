@@ -108,32 +108,36 @@ def build_order_workbook(session: Session, order: Order) -> bytes:
     }
 
     # Quantity needed per (item, level, location), traced through the request lines.
+    # Level 0 stands for event requests (courses have levels 1–5 or none).
     by_level: dict[tuple[uuid.UUID, int | None, uuid.UUID], Decimal] = defaultdict(
         Decimal
     )
     line_ids = [ln.id for ln in lines]
     if line_ids:
         rows = session.exec(
-            select(OrderLine, OrderRequestLine, Courses)
+            select(OrderLine, OrderRequestLine, Courses, OrderRequest)
             .join(OrderLineSource, col(OrderLineSource.order_line_id) == OrderLine.id)
             .join(
                 OrderRequestLine,
                 col(OrderRequestLine.id) == OrderLineSource.request_line_id,
             )
             .join(OrderRequest, col(OrderRequest.id) == OrderRequestLine.request_id)
-            .join(CourseOffering, col(CourseOffering.id) == OrderRequest.offering_id)
-            .join(Courses, col(Courses.course_id) == CourseOffering.course_id)
+            .outerjoin(
+                CourseOffering, col(CourseOffering.id) == OrderRequest.offering_id
+            )
+            .outerjoin(Courses, col(Courses.course_id) == CourseOffering.course_id)
             .where(col(OrderLine.id).in_(line_ids))
         ).all()
-        for ol, rl, course in rows:
-            by_level[(ol.item_id, course.level, ol.location_id)] += Decimal(rl.qty)
+        for ol, rl, course, req in rows:
+            level = 0 if req.event_id else course.level
+            by_level[(ol.item_id, level, ol.location_id)] += Decimal(rl.qty)
 
     loc_ids = sorted(
         {ln.location_id for ln in lines}, key=lambda i: locations.get(i, "")
     )
     level_cols = sorted(
         {(lvl, loc) for (_, lvl, loc) in by_level},
-        key=lambda k: (k[0] or 99, locations.get(k[1], "")),
+        key=lambda k: (100 if k[0] == 0 else k[0] or 99, locations.get(k[1], "")),
     )
 
     # One row per item: location lines side by side.
@@ -163,7 +167,9 @@ def build_order_workbook(session: Session, order: Order) -> bytes:
 
     titles = ["Section", "Code", "Item", "Unit"]
     titles += [
-        f"L{lvl} {locations.get(loc, '')}"
+        f"Events {locations.get(loc, '')}"
+        if lvl == 0
+        else f"L{lvl} {locations.get(loc, '')}"
         if lvl
         else f"No level {locations.get(loc, '')}"
         for lvl, loc in level_cols
