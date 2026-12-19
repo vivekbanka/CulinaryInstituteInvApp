@@ -8,7 +8,8 @@ than the request needs, what is there is consumed and the rest is a shortfall
 (visible on the Consumption page; fix it with a stock count).
 
 Week N of a semester ends on start_date + 7·N − 1 days. A request is due the day
-after, once its order is received. `consume_due` runs on a timer (app/main.py) and
+after, once its order is received. An event's request is due the day after the
+event, at the event's location (plans/event-orders.md). `consume_due` runs on a timer (app/main.py) and
 from the Consumption page; a Director can also consume a single request early.
 """
 
@@ -25,6 +26,7 @@ from sqlmodel import Session, col, select
 from app.models import (
     CourseOffering,
     Courses,
+    Event,
     Order,
     OrderRequest,
     OrderStatus,
@@ -33,6 +35,7 @@ from app.models import (
     StockTransaction,
     StockTxnType,
 )
+from app.services.events import refresh_status
 from app.services.orders import active_request_lines
 from app.services.stock import lock_level, post_transaction
 
@@ -63,6 +66,13 @@ def week_end(semester_start: datetime | date, week_no: int) -> date:
         else semester_start
     )
     return start + timedelta(days=7 * week_no - 1)
+
+
+def use_ends(
+    semester_start: datetime | date, week_no: int, event: Event | None
+) -> date:
+    """Last day of use: the event date, or the end of the course week."""
+    return event.event_date if event is not None else week_end(semester_start, week_no)
 
 
 def required_by_item(
@@ -116,13 +126,21 @@ def consume_request(
     order = session.get(Order, locked.order_id) if locked.order_id else None
     if order is None or order.status not in CONSUMABLE_ORDER:
         raise ConsumptionError("The order hasn't been placed with suppliers yet")
-    offering = session.get(CourseOffering, locked.offering_id)
-    if offering is None:
+    event = session.get(Event, locked.event_id) if locked.event_id else None
+    offering = (
+        session.get(CourseOffering, locked.offering_id) if locked.offering_id else None
+    )
+    if event is not None:
+        location_id, default_note = event.location_id, f"Event: {event.name}"
+    elif offering is not None:
+        location_id = offering.location_id
+        default_note = f"Week {locked.week_no} class use"
+    else:
         raise ConsumptionError("Offering not found")
 
     totals = Totals(requests=1)
     for item_id, need in sorted(required_by_item(session, locked.id).items()):
-        level = lock_level(session, item_id, offering.location_id)
+        level = lock_level(session, item_id, location_id)
         take = min(need, Decimal(level.on_hand))
         if take < need:
             totals.shortfall_lines += 1
@@ -131,30 +149,35 @@ def consume_request(
         post_transaction(
             session,
             item_id=item_id,
-            location_id=offering.location_id,
+            location_id=location_id,
             qty=-take,
             txn_type=StockTxnType.consume,
             user_id=user_id,
             ref_type=REF_TYPE,
             ref_id=locked.id,
-            note=note or f"Week {locked.week_no} class use",
+            note=note or default_note,
         )
         totals.transactions += 1
     now = datetime.now()
     locked.consumed_at, locked.consumed_by_id = now, user_id
     locked.updated_at, locked.updated_by_id = now, user_id
     session.add(locked)
+    if event is not None:
+        session.flush()
+        refresh_status(session, event)
     return totals
 
 
 def candidates_query(program_ids: set[uuid.UUID] | None = None) -> Any:
-    """Requests on a placed order, with offering, course, semester and order."""
+    """Requests on a placed order, with offering and course (None for an event),
+    event (None for a course), semester and order."""
     q = (
-        select(OrderRequest, CourseOffering, Courses, Semesters, Order)  # type: ignore[call-overload]
-        .join(CourseOffering, col(CourseOffering.id) == OrderRequest.offering_id)
-        .join(Courses, col(Courses.course_id) == CourseOffering.course_id)
-        .join(Semesters, col(Semesters.semester_id) == CourseOffering.semester_id)
+        select(OrderRequest, CourseOffering, Courses, Event, Semesters, Order)  # type: ignore[call-overload]
         .join(Order, col(Order.id) == OrderRequest.order_id)
+        .join(Semesters, col(Semesters.semester_id) == Order.semester_id)
+        .outerjoin(CourseOffering, col(CourseOffering.id) == OrderRequest.offering_id)
+        .outerjoin(Courses, col(Courses.course_id) == CourseOffering.course_id)
+        .outerjoin(Event, col(Event.id) == OrderRequest.event_id)
         .where(
             col(OrderRequest.is_active).is_(True),
             OrderRequest.status == RequestStatus.consolidated,
@@ -183,8 +206,8 @@ def consume_due(
         )
         .with_for_update(of=OrderRequest, skip_locked=True)
     ).all()
-    for request, _off, _course, semester, _order in rows:
-        if week_end(semester.start_date, request.week_no) >= today:
+    for request, _off, _course, event, semester, _order in rows:
+        if use_ends(semester.start_date, request.week_no, event) >= today:
             continue
         totals.add(consume_request(session, request, user_id))
     return totals

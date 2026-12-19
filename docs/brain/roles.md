@@ -14,6 +14,7 @@ Scope: Faculty see only offerings they're assigned to (`offering_faculty`); Dire
 | `orders:consolidate` (return or reopen requests, consolidate, adjust, finalize) | | ✓ | ✓ |
 | `orders:export` (download the order form) | | ✓ | ✓ |
 | `orders:approve_purchasing` (approve, mark ordered, purchase orders) | | | ✓ |
+| `events:manage` (create, edit, cancel events in their programs; assign event staff) | | ✓ | ✓ |
 | `stock:receive` (record deliveries) | | | ✓ |
 | `stock:count` (manual adjustments and waste, par levels; consumption for their programs) | | ✓ | ✓ |
 | `stock:transfer` (move stock between locations) | | ✓ | ✓ |
@@ -30,4 +31,5 @@ Notes:
 - Director is the supervisor role from the roadmap. Purchasing approval, receiving and prices go to Admin.
 - A user can hold several roles (e.g. a Director who also teaches gets Faculty too).
 - Seeded by `core/seed.py` at startup (idempotent; adds missing claims), so every environment matches. Admins can still change role claims on the Role Claims page.
+- Event menus (requests) are edited by Faculty assigned in `event_staff` (with `orders:request_own`) and by Directors of the event's program (`orders:request_program`). Prices stay hidden from Faculty.
 - Directors are assigned per program (`program_directors`; a program can have several Directors and a Director several programs). Requests a Director creates for a course record the Director as creator, so it's clear who entered them.

@@ -16,11 +16,13 @@ import { useMemo, useState } from "react"
 import {
   type CostRow,
   DashboardService,
+  EventService,
   StockAuditService,
   StockService,
 } from "@/client"
 import usePrograms from "@/components/Academic/usePrograms"
-import { money } from "@/components/Orders/status"
+import { EventStatusBadge } from "@/components/Events/eventForm"
+import { RequestStatusBadge, money } from "@/components/Orders/status"
 import useSemesterPicker from "@/components/Orders/useSemesterPicker"
 import FilterSelect from "@/components/Resource/FilterSelect"
 import { apiErrorMessage } from "@/components/Resource/apiError"
@@ -53,6 +55,9 @@ function Dashboard() {
       </Box>
       {(can("stock:audit") || can("stock:audit_approve")) && <AuditsDue />}
       {seesCosts && <CostSection />}
+      {(can("orders:view_program") ||
+        can("orders:request_own") ||
+        can("orders:approve_purchasing")) && <UpcomingEvents />}
       <SimpleGrid columns={{ base: 1, xl: seesCosts ? 2 : 1 }} gap={6} mt={8}>
         <LowStock />
         {seesCosts && <PriceChanges />}
@@ -179,9 +184,13 @@ function CostSection() {
               items={groupBy(rows, (r) => r.program_name)}
             />
             <Breakdown
-              title="By course level"
+              title="By course level and events"
               items={groupBy(rows, (r) =>
-                r.level ? `Level ${r.level}` : "No level",
+                r.is_event
+                  ? "Events"
+                  : r.level
+                    ? `Level ${r.level}`
+                    : "No level",
               )}
             />
             <Breakdown
@@ -338,6 +347,65 @@ function AuditsDue() {
           </Badge>
         ))}
       </Flex>
+    </Box>
+  )
+}
+
+function UpcomingEvents() {
+  const { data } = useQuery({
+    queryKey: ["events", "upcoming", "dashboard"],
+    queryFn: () => EventService.readEvents({ upcoming: true, limit: 8 }),
+  })
+  const rows = (data?.data ?? []).filter((e) => e.status !== "cancelled")
+  if (rows.length === 0) return null
+  return (
+    <Box mt={8}>
+      <Panel
+        title="Upcoming events"
+        action={
+          <Link asChild color="brand.fg" fontSize="sm">
+            <RouterLink to="/events">All events</RouterLink>
+          </Link>
+        }
+      >
+        <Table.Root size="sm">
+          <Table.Header>
+            <Table.Row>
+              <Table.ColumnHeader>Date</Table.ColumnHeader>
+              <Table.ColumnHeader>Event</Table.ColumnHeader>
+              <Table.ColumnHeader>Program</Table.ColumnHeader>
+              <Table.ColumnHeader>Portions</Table.ColumnHeader>
+              <Table.ColumnHeader>Status</Table.ColumnHeader>
+              <Table.ColumnHeader>Menu</Table.ColumnHeader>
+            </Table.Row>
+          </Table.Header>
+          <Table.Body>
+            {rows.map((e) => (
+              <Table.Row key={e.id}>
+                <Table.Cell>{e.event_date}</Table.Cell>
+                <Table.Cell>
+                  <Link asChild color="brand.fg">
+                    <RouterLink
+                      to="/events/$eventId"
+                      params={{ eventId: e.id }}
+                    >
+                      {e.name}
+                    </RouterLink>
+                  </Link>
+                </Table.Cell>
+                <Table.Cell>{e.program_name}</Table.Cell>
+                <Table.Cell>{e.portions}</Table.Cell>
+                <Table.Cell>
+                  <EventStatusBadge status={e.status} />
+                </Table.Cell>
+                <Table.Cell>
+                  <RequestStatusBadge status={e.request_status} />
+                </Table.Cell>
+              </Table.Row>
+            ))}
+          </Table.Body>
+        </Table.Root>
+      </Panel>
     </Box>
   )
 }

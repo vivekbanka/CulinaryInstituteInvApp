@@ -1468,6 +1468,10 @@ class OrderRequest(AuditFields, table=True):
             "status in ('draft','submitted','returned','consolidated')",
             name="ck_order_requests_status",
         ),
+        sa.CheckConstraint(
+            "(offering_id IS NULL) <> (event_id IS NULL)",
+            name="ck_order_requests_owner",
+        ),
         sa.Index(
             "uq_order_requests_offering_week",
             "offering_id",
@@ -1475,9 +1479,19 @@ class OrderRequest(AuditFields, table=True):
             unique=True,
             postgresql_where=sa.text("is_active"),
         ),
+        sa.Index(
+            "uq_order_requests_event",
+            "event_id",
+            unique=True,
+            postgresql_where=sa.text("is_active AND event_id IS NOT NULL"),
+        ),
     )
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    offering_id: uuid.UUID = Field(foreign_key="course_offerings.id", index=True)
+    # A request belongs to a course offering or to an event, never both.
+    offering_id: uuid.UUID | None = Field(
+        default=None, foreign_key="course_offerings.id", index=True
+    )
+    event_id: uuid.UUID | None = Field(default=None, foreign_key="events.id", index=True)
     week_no: int = Field(ge=1)
     status: RequestStatus = Field(default=RequestStatus.draft, sa_type=sa.String(20))
     submitted_at: datetime | None = None
@@ -1682,11 +1696,12 @@ class RequestItemTotal(SQLModel):
 
 class OrderRequestPublic(SQLModel):
     id: uuid.UUID
-    offering_id: uuid.UUID
+    offering_id: uuid.UUID | None = None
+    event_id: uuid.UUID | None = None  # set for an event's request
     week_no: int
     status: RequestStatus
     is_active: bool
-    course_name: str
+    course_name: str  # the event's name for an event request
     course_level: int | None
     program_id: uuid.UUID | None
     program_name: str | None
@@ -1694,7 +1709,7 @@ class OrderRequestPublic(SQLModel):
     semester_name: str
     location_id: uuid.UUID
     location_name: str
-    offering_students: int
+    offering_students: int  # the event's portions for an event request
     created_at: datetime
     created_by: PersonRef | None = None
     submitted_at: datetime | None = None
@@ -1770,11 +1785,23 @@ class FromPlansResult(SQLModel):
     errors: list[str] = []  # plan couldn't be calculated (request not created)
 
 
+class EventBoardRow(SQLModel):
+    event_id: uuid.UUID
+    name: str
+    event_type: str
+    event_date: date
+    location_name: str
+    portions: int
+    status: str
+    request: OrderRequestPublic | None = None
+
+
 class OrderBoard(SQLModel):
     program_id: uuid.UUID
     semester_id: uuid.UUID
     week_no: int
     rows: list[BoardRow]
+    events: list[EventBoardRow] = []
     order: OrderPublic | None = None
 
 
@@ -1802,6 +1829,7 @@ class OrderLinePublic(SQLModel):
     received_packs: Decimal
     unit_price: Decimal | None = None  # hidden without price access
     line_cost: Decimal | None = None
+    events: list[str] = []  # names of the events whose requests are in this line
 
 
 class OrderDetail(OrderPublic):
@@ -1827,6 +1855,142 @@ class ReceiveIn(SQLModel):
 
 class OrderNoteIn(SQLModel):
     note: str | None = Field(default=None, max_length=1000)
+
+
+# --- Events (ad-hoc events ordered with their program's weekly order) --------------------
+# docs/brain/plans/event-orders.md. Recipe quantities are read per portion.
+class EventType(str, enum.Enum):
+    open_house = "open_house"
+    graduation = "graduation"
+    catering = "catering"
+    competition = "competition"
+    demo = "demo"
+    other = "other"
+
+
+class EventStatus(str, enum.Enum):
+    planned = "planned"  # no request yet, or a draft / returned one
+    requested = "requested"  # request submitted or on the week's order
+    done = "done"  # request consumed
+    cancelled = "cancelled"
+
+
+class EventBase(SQLModel):
+    name: str = Field(min_length=1, max_length=255)
+    event_type: EventType = Field(default=EventType.other, sa_type=sa.String(20))
+    program_id: uuid.UUID = Field(foreign_key="programs.id", index=True)
+    location_id: uuid.UUID = Field(foreign_key="locations.location_id")
+    event_date: date
+    portions: int = Field(default=0, ge=0, le=100000)
+    budget: Decimal | None = Field(default=None, ge=0, **MONEY)
+    contact: str | None = Field(default=None, max_length=255)
+    note: str | None = Field(default=None, max_length=1000)
+
+
+class EventCreate(EventBase):
+    need_by_date: date | None = None  # default: the event date
+
+
+class EventUpdate(SQLModel):
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    event_type: EventType | None = None
+    program_id: uuid.UUID | None = None
+    location_id: uuid.UUID | None = None
+    event_date: date | None = None
+    need_by_date: date | None = None
+    portions: int | None = Field(default=None, ge=0, le=100000)
+    budget: Decimal | None = Field(default=None, ge=0, **MONEY)
+    contact: str | None = Field(default=None, max_length=255)
+    note: str | None = Field(default=None, max_length=1000)
+
+
+class Event(EventBase, AuditFields, table=True):
+    """The order week is the semester week holding need_by_date."""
+
+    __tablename__ = "events"
+    __table_args__ = (
+        sa.CheckConstraint("need_by_date <= event_date", name="ck_events_dates"),
+        sa.CheckConstraint("portions >= 0", name="ck_events_portions"),
+        sa.CheckConstraint("week_no >= 1", name="ck_events_week"),
+        sa.CheckConstraint("budget IS NULL OR budget >= 0", name="ck_events_budget"),
+        sa.CheckConstraint(
+            "status in ('planned','requested','done','cancelled')",
+            name="ck_events_status",
+        ),
+        sa.CheckConstraint(
+            "event_type in ('open_house','graduation','catering','competition','demo','other')",
+            name="ck_events_type",
+        ),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    need_by_date: date
+    semester_id: uuid.UUID = Field(foreign_key="semesters.semester_id", index=True)
+    week_no: int = Field(ge=1)
+    status: EventStatus = Field(default=EventStatus.planned, sa_type=sa.String(20))
+
+
+class EventStaff(AuditFields, table=True):
+    """Faculty who may edit the event's request. Removing one sets is_active to false."""
+
+    __tablename__ = "event_staff"
+    __table_args__ = (
+        sa.UniqueConstraint("event_id", "user_id", name="uq_event_staff"),
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    event_id: uuid.UUID = Field(foreign_key="events.id", index=True)
+    user_id: uuid.UUID = Field(foreign_key="user.id", index=True)
+
+
+class EventStaffIn(SQLModel):
+    user_ids: list[uuid.UUID] = Field(default=[], max_length=50)
+
+
+class EventPublic(EventBase, AuditPublic):
+    need_by_date: date
+    semester_id: uuid.UUID
+    semester_name: str
+    week_no: int
+    week_ends: date
+    status: EventStatus
+    program_name: str
+    location_name: str
+    staff: list[PersonRef] = []
+    request_id: uuid.UUID | None = None
+    request_status: RequestStatus | None = None
+    order_id: uuid.UUID | None = None
+    order_status: OrderStatus | None = None
+    cost: Decimal | None = None  # estimated or actual; None without price access
+    can_manage: bool = False  # edit, cancel, assign staff
+    can_request: bool = False  # edit the event's request
+
+
+class EventsPublic(SQLModel):
+    data: list[EventPublic]
+    count: int
+
+
+class EventCostLine(SQLModel):
+    item_id: uuid.UUID
+    item_code: str
+    item_name: str
+    base_unit_code: str
+    qty: Decimal  # what the event asked for, base unit
+    cost: Decimal | None = None  # None: no supplier or no price
+
+
+class EventCost(SQLModel):
+    """Estimated (today's prices) until the request is on an order, then actual:
+    the event's share of each order line (split by requested quantity) × frozen price."""
+
+    event_id: uuid.UUID
+    kind: str  # estimated | actual | none
+    total: Decimal
+    unpriced_lines: int
+    portions: int
+    per_portion: Decimal | None = None
+    budget: Decimal | None = None
+    over_budget: bool = False
+    lines: list[EventCostLine] = []
 
 
 # --- Phase 5: purchase orders -----------------------------------------------------------
@@ -1939,13 +2103,14 @@ class PurchaseOrderGenerateResult(SQLModel):
 # --- Phase 5: consumption -------------------------------------------------------------------
 class ConsumptionRow(SQLModel):
     request_id: uuid.UUID
+    event_id: uuid.UUID | None = None  # set for an event; course_name is its name
     program_name: str
     course_name: str
     course_level: int | None
     location_name: str
     semester_name: str
     week_no: int
-    week_ends: date
+    week_ends: date  # for an event: the event date
     order_status: OrderStatus | None
     state: str  # waiting_delivery | due | upcoming | consumed
     consumed_at: datetime | None = None
@@ -2034,6 +2199,7 @@ class CostRow(SQLModel):
     program_id: uuid.UUID
     program_name: str
     level: int | None
+    is_event: bool = False  # event requests are their own series (level None)
     location_name: str
     cost: Decimal
 

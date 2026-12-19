@@ -33,6 +33,24 @@ import type {
   DashboardReadCostsResponse,
   DashboardReadPriceChangesData,
   DashboardReadPriceChangesResponse,
+  EventReadEventsData,
+  EventReadEventsResponse,
+  EventCreateEventData,
+  EventCreateEventResponse,
+  EventReadEventData,
+  EventReadEventResponse,
+  EventUpdateEventData,
+  EventUpdateEventResponse,
+  EventCancelEventData,
+  EventCancelEventResponse,
+  EventSetEventStaffData,
+  EventSetEventStaffResponse,
+  EventOpenEventRequestData,
+  EventOpenEventRequestResponse,
+  EventReadEventCostData,
+  EventReadEventCostResponse,
+  EventExportEventCostData,
+  EventExportEventCostResponse,
   InventoryItemReadInventoryItemsData,
   InventoryItemReadInventoryItemsResponse,
   InventoryItemCreateInventoryItemData,
@@ -756,6 +774,239 @@ export class DashboardService {
       query: {
         days: data.days,
         limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
+export class EventService {
+  /**
+   * Read Events
+   * Events the user can see. `upcoming` true: event date today or later
+   * (soonest first); false: past events (latest first).
+   * @param data The data for the request.
+   * @param data.programId
+   * @param data.semesterId
+   * @param data.weekNo
+   * @param data.status
+   * @param data.eventType
+   * @param data.dateFrom
+   * @param data.dateTo
+   * @param data.upcoming
+   * @param data.search
+   * @param data.skip
+   * @param data.limit
+   * @returns EventsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readEvents(
+    data: EventReadEventsData = {},
+  ): CancelablePromise<EventReadEventsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/events/",
+      query: {
+        program_id: data.programId,
+        semester_id: data.semesterId,
+        week_no: data.weekNo,
+        status: data.status,
+        event_type: data.eventType,
+        date_from: data.dateFrom,
+        date_to: data.dateTo,
+        upcoming: data.upcoming,
+        search: data.search,
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Event
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns EventPublic Successful Response
+   * @throws ApiError
+   */
+  public static createEvent(
+    data: EventCreateEventData,
+  ): CancelablePromise<EventCreateEventResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/events/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Event
+   * @param data The data for the request.
+   * @param data.id
+   * @returns EventPublic Successful Response
+   * @throws ApiError
+   */
+  public static readEvent(
+    data: EventReadEventData,
+  ): CancelablePromise<EventReadEventResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/events/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Event
+   * Program, location and dates can't change once the request is on an order.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns EventPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateEvent(
+    data: EventUpdateEventData,
+  ): CancelablePromise<EventUpdateEventResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/events/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Cancel Event
+   * Cancel the event. A request on a draft order is taken out and the order
+   * rebuilt; past draft, a Director must return the order to draft first.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns EventPublic Successful Response
+   * @throws ApiError
+   */
+  public static cancelEvent(
+    data: EventCancelEventData,
+  ): CancelablePromise<EventCancelEventResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/events/{id}/cancel",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Set Event Staff
+   * Replace the Faculty assigned to the event (they can edit its request).
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns EventPublic Successful Response
+   * @throws ApiError
+   */
+  public static setEventStaff(
+    data: EventSetEventStaffData,
+  ): CancelablePromise<EventSetEventStaffResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/events/{id}/staff",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Open Event Request
+   * Return the event's request, creating a draft if there is none.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns OrderRequestDetail Successful Response
+   * @throws ApiError
+   */
+  public static openEventRequest(
+    data: EventOpenEventRequestData,
+  ): CancelablePromise<EventOpenEventRequestResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/events/{id}/request",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Event Cost
+   * @param data The data for the request.
+   * @param data.id
+   * @returns EventCost Successful Response
+   * @throws ApiError
+   */
+  public static readEventCost(
+    data: EventReadEventCostData,
+  ): CancelablePromise<EventReadEventCostResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/events/{id}/cost",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Export Event Cost
+   * The event's cost sheet as .xlsx.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static exportEventCost(
+    data: EventExportEventCostData,
+  ): CancelablePromise<EventExportEventCostResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/events/{id}/cost/export",
+      path: {
+        id: data.id,
       },
       errors: {
         422: "Validation Error",

@@ -1,4 +1,5 @@
-"""Faculty order requests (Phase 4a): one per offering and week.
+"""Faculty order requests (Phase 4a): one per offering and week, or one per event
+(opened from POST /events/{id}/request; event requests have no level rules).
 
 Faculty pick recipes and student counts; the server calculates the lines. Extra
 items are added by hand (checked against the course level rules). Prices are
@@ -22,6 +23,7 @@ from app.api.routes.offerings import semester_weeks
 from app.models import (
     CourseOffering,
     Courses,
+    Event,
     InventoryItem,
     LineSource,
     Locations,
@@ -48,17 +50,25 @@ from app.models import (
 )
 from app.services.academic import people, scope_offerings
 from app.services.course_plans import apply_plan, course_week, planned_recipe_ids
+from app.services.events import (
+    EventError,
+    ensure_request_week,
+    refresh_status,
+)
 from app.services.orders import (
     EDITABLE,
     OrderError,
+    RequestCtx,
     Scope,
     active_request_lines,
     active_request_recipes,
+    ctx_access,
     ensure_editable,
     manual_qty_base,
     recalculate,
     reopen_request,
     request_access,
+    request_ctx,
     submit,
 )
 
@@ -78,7 +88,19 @@ def publics(
         o.id: o
         for o in session.exec(
             select(CourseOffering).where(
-                col(CourseOffering.id).in_({r.offering_id for r in requests})
+                col(CourseOffering.id).in_(
+                    {r.offering_id for r in requests if r.offering_id} or {uuid.uuid4()}
+                )
+            )
+        ).all()
+    }
+    events = {
+        e.id: e
+        for e in session.exec(
+            select(Event).where(
+                col(Event.id).in_(
+                    {r.event_id for r in requests if r.event_id} or {uuid.uuid4()}
+                )
             )
         ).all()
     }
@@ -96,6 +118,7 @@ def publics(
             select(Semesters).where(
                 col(Semesters.semester_id).in_(
                     {o.semester_id for o in offerings.values()}
+                    | {e.semester_id for e in events.values()}
                 )
             )
         ).all()
@@ -122,25 +145,30 @@ def publics(
     )
     out = []
     for r in requests:
-        o = offerings[r.offering_id]
-        c = courses[o.course_id]
-        access = request_access(session, scope, o, c)
+        if r.event_id is not None:
+            e = events[r.event_id]
+            ctx = RequestCtx(r, None, None, e)
+        else:
+            o = offerings[r.offering_id]  # type: ignore[index]
+            ctx = RequestCtx(r, o, courses[o.course_id], None)
+        access = ctx_access(session, scope, ctx)
         out.append(
             OrderRequestPublic(
                 id=r.id,
                 offering_id=r.offering_id,
+                event_id=r.event_id,
                 week_no=r.week_no,
                 status=r.status,
                 is_active=r.is_active,
-                course_name=c.course_name,
-                course_level=c.level,
-                program_id=c.program_id,
-                program_name=programs.get(c.program_id) if c.program_id else None,
-                semester_id=o.semester_id,
-                semester_name=semesters.get(o.semester_id, ""),
-                location_id=o.location_id,
-                location_name=locations.get(o.location_id, ""),
-                offering_students=o.student_count,
+                course_name=ctx.name,
+                course_level=ctx.level,
+                program_id=ctx.program_id,
+                program_name=programs.get(ctx.program_id) if ctx.program_id else None,
+                semester_id=ctx.semester_id,
+                semester_name=semesters.get(ctx.semester_id, ""),
+                location_id=ctx.location_id,
+                location_name=locations.get(ctx.location_id, ""),
+                offering_students=ctx.default_count,
                 created_at=r.created_at,
                 created_by=refs.get(r.created_by_id) if r.created_by_id else None,
                 submitted_at=r.submitted_at,
@@ -158,9 +186,12 @@ def _detail(
     session: SessionDep, scope: Scope, request: OrderRequest
 ) -> OrderRequestDetail:
     base = publics(session, scope, [request])[0]
-    offering = session.get(CourseOffering, request.offering_id)
-    assert offering is not None
-    week = course_week(offering, request.week_no)
+    offering = (
+        session.get(CourseOffering, request.offering_id)
+        if request.offering_id
+        else None
+    )
+    week = course_week(offering, request.week_no) if offering else 1
     rrs = active_request_recipes(session, request.id)
     recipes = (
         {
@@ -214,20 +245,24 @@ def _detail(
         ],
         items=totals,
         course_week=week,
-        plan_recipe_ids=planned_recipe_ids(session, offering.course_id, week),
+        plan_recipe_ids=planned_recipe_ids(session, offering.course_id, week)
+        if offering
+        else [],
     )
 
 
 def _load(
     session: SessionDep, scope: Scope, id: uuid.UUID, need: str = "view"
-) -> tuple[OrderRequest, CourseOffering, Courses]:
+) -> tuple[OrderRequest, RequestCtx]:
     request = get_or_404(session, OrderRequest, id, "Request")
-    offering = get_or_404(session, CourseOffering, request.offering_id, "Offering")
-    course = get_or_404(session, Courses, offering.course_id, "Course")
-    access = request_access(session, scope, offering, course)
+    try:
+        ctx = request_ctx(session, request)
+    except OrderError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    access = ctx_access(session, scope, ctx)
     if access is None or (need == "edit" and access != "edit"):
         raise forbidden()
-    return request, offering, course
+    return request, ctx
 
 
 def _touch(request: OrderRequest, user_id: uuid.UUID) -> None:
@@ -326,9 +361,11 @@ def apply_course_plan(
 ) -> Any:
     """Add the course plan's recipes for this week that the request doesn't have."""
     scope = Scope.of(session, current_user)
-    request, offering, _ = _load(session, scope, id, "edit")
+    request, ctx = _load(session, scope, id, "edit")
+    if ctx.offering is None:
+        raise HTTPException(status_code=400, detail="Events have no course plan")
     try:
-        apply_plan(session, request, offering, current_user.id)
+        apply_plan(session, request, ctx.offering, current_user.id)
     except OrderError as exc:
         session.rollback()
         raise _bad(exc) from exc
@@ -343,7 +380,7 @@ def read_order_request(
     session: SessionDep, current_user: CurrentUser, id: uuid.UUID
 ) -> Any:
     scope = Scope.of(session, current_user)
-    request, _, _ = _load(session, scope, id)
+    request, _ = _load(session, scope, id)
     return _detail(session, scope, request)
 
 
@@ -353,7 +390,7 @@ def add_request_recipe(
     session: SessionDep, current_user: CurrentUser, id: uuid.UUID, body: RequestRecipeIn
 ) -> Any:
     scope = Scope.of(session, current_user)
-    request, offering, _ = _load(session, scope, id, "edit")
+    request, ctx = _load(session, scope, id, "edit")
     recipe = session.get(Recipe, body.recipe_id)
     if recipe is None or not recipe.is_active:
         raise HTTPException(status_code=400, detail="Recipe not found or inactive")
@@ -365,7 +402,7 @@ def add_request_recipe(
                 recipe_id=recipe.id,
                 student_count=body.student_count
                 if body.student_count is not None
-                else offering.student_count,
+                else ctx.default_count,
                 created_by_id=current_user.id,
             )
         )
@@ -398,7 +435,7 @@ def update_request_recipe(
     body: RequestRecipeUpdate,
 ) -> Any:
     scope = Scope.of(session, current_user)
-    request, _, _ = _load(session, scope, id, "edit")
+    request, _ = _load(session, scope, id, "edit")
     rr = _request_recipe(session, request, rr_id)
     try:
         ensure_editable(request)
@@ -421,7 +458,7 @@ def remove_request_recipe(
     session: SessionDep, current_user: CurrentUser, id: uuid.UUID, rr_id: uuid.UUID
 ) -> Any:
     scope = Scope.of(session, current_user)
-    request, _, _ = _load(session, scope, id, "edit")
+    request, _ = _load(session, scope, id, "edit")
     rr = _request_recipe(session, request, rr_id)
     try:
         ensure_editable(request)
@@ -445,12 +482,10 @@ def add_manual_line(
     session: SessionDep, current_user: CurrentUser, id: uuid.UUID, body: ManualLineIn
 ) -> Any:
     scope = Scope.of(session, current_user)
-    request, _, course = _load(session, scope, id, "edit")
+    request, ctx = _load(session, scope, id, "edit")
     try:
         ensure_editable(request)
-        qty = manual_qty_base(
-            session, body.item_id, body.qty, body.unit_id, course.level
-        )
+        qty = manual_qty_base(session, body.item_id, body.qty, body.unit_id, ctx.level)
     except OrderError as exc:
         raise _bad(exc) from exc
     session.add(
@@ -474,7 +509,7 @@ def remove_manual_line(
     session: SessionDep, current_user: CurrentUser, id: uuid.UUID, line_id: uuid.UUID
 ) -> Any:
     scope = Scope.of(session, current_user)
-    request, _, _ = _load(session, scope, id, "edit")
+    request, _ = _load(session, scope, id, "edit")
     line = session.get(OrderRequestLine, line_id)
     if line is None or line.request_id != request.id or not line.is_active:
         raise HTTPException(status_code=404, detail="Line not on this request")
@@ -502,10 +537,14 @@ def submit_order_request(
     session: SessionDep, current_user: CurrentUser, id: uuid.UUID
 ) -> Any:
     scope = Scope.of(session, current_user)
-    request, _, _ = _load(session, scope, id, "edit")
+    request, ctx = _load(session, scope, id, "edit")
     try:
+        if ctx.event is not None:
+            ensure_request_week(session, ctx.event)
         submit(session, request, current_user.id)
-    except OrderError as exc:
+        if ctx.event is not None:
+            refresh_status(session, ctx.event)
+    except (OrderError, EventError) as exc:
         session.rollback()
         raise _bad(exc) from exc
     commit_or_409(session)
@@ -519,11 +558,13 @@ def return_order_request(
     """Director sends a submitted request back (or reopens a consolidated one while
     the order is still a draft; the order is rebuilt without it)."""
     scope = Scope.of(session, current_user)
-    request, _, course = _load(session, scope, id)
-    if not scope.can_consolidate(course.program_id):
+    request, ctx = _load(session, scope, id)
+    if not scope.can_consolidate(ctx.program_id):
         raise forbidden()
     try:
         reopen_request(session, request, body.note, current_user.id)
+        if ctx.event is not None:
+            refresh_status(session, ctx.event)
     except OrderError as exc:
         session.rollback()
         raise _bad(exc) from exc
@@ -537,7 +578,7 @@ def delete_order_request(
 ) -> Any:
     """Discard a draft or returned request (soft delete)."""
     scope = Scope.of(session, current_user)
-    request, _, _ = _load(session, scope, id, "edit")
+    request, ctx = _load(session, scope, id, "edit")
     try:
         ensure_editable(request)
     except OrderError as exc:
@@ -545,5 +586,8 @@ def delete_order_request(
     request.is_active = False
     _touch(request, current_user.id)
     session.add(request)
+    session.flush()
+    if ctx.event is not None:
+        refresh_status(session, ctx.event)
     commit_or_409(session)
     return Message(message="Request discarded")

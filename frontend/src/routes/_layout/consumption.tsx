@@ -181,6 +181,11 @@ function Consumption() {
                   <Table.Cell fontWeight="medium">
                     {r.course_name}
                     {r.course_level ? ` (L${r.course_level})` : ""}
+                    {r.event_id && (
+                      <Badge ml={2} colorPalette="gold" size="sm">
+                        Event
+                      </Badge>
+                    )}
                   </Table.Cell>
                   <Table.Cell>{r.program_name}</Table.Cell>
                   <Table.Cell>{r.location_name}</Table.Cell>
@@ -217,7 +222,9 @@ function Consumption() {
                         onClick={() =>
                           consumeOne(
                             r.request_id,
-                            `${r.course_name} week ${r.week_no}`,
+                            r.event_id
+                              ? r.course_name
+                              : `${r.course_name} week ${r.week_no}`,
                           )
                         }
                       >

@@ -19,6 +19,7 @@ import {
   FiCoffee,
   FiEdit3,
   FiFileText,
+  FiGift,
   FiGrid,
   FiHome,
   FiLayers,
@@ -97,6 +98,12 @@ function useNavGroups(): Group[] {
       : []),
     ...(can("orders:view_program")
       ? [{ icon: FiCheckSquare, title: "Order Board", path: "/order-board" }]
+      : []),
+    ...(can("orders:request_own") ||
+    can("orders:request_program") ||
+    can("orders:view_program") ||
+    can("orders:approve_purchasing")
+      ? [{ icon: FiGift, title: "Events", path: "/events" }]
       : []),
     ...(can("orders:view_program") ||
     can("orders:approve_purchasing") ||

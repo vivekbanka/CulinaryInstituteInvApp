@@ -4,7 +4,7 @@ The tests run in file order and share one module-scoped world.
 """
 
 import io
-from datetime import date, datetime, timedelta
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -15,7 +15,7 @@ from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.models import OrderLineAdjustment, StockLevel
-from app.tests.api.routes.test_academic import Person, ok
+from app.tests.api.routes.test_academic import Person, far_semester, ok
 from app.tests.api.routes.test_master_data import (
     make_item,
     make_supplier,
@@ -60,18 +60,7 @@ def w(client: TestClient, db: Session, people_: dict[str, Person]) -> dict[str, 
             json={"user_id": director.id},
         )
     )
-    start = datetime(2300, 1, 1) + timedelta(days=200 * (hash(tag) % 1000))
-    sem = ok(
-        client.post(
-            f"{API}/semesters/",
-            headers=h,
-            json={
-                "semester_name": f"Sem {tag}",
-                "start_date": start.date().isoformat(),
-                "end_date": (start + timedelta(days=69)).date().isoformat(),
-            },
-        )
-    )
+    sem = far_semester(client, h, f"Sem {tag}", 2300)
     north = ok(
         client.post(
             f"{API}/locations/", headers=h, json={"location_name": f"North {tag}"}

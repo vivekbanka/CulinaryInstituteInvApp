@@ -305,6 +305,17 @@ function OrderPage() {
                       {l.item_code}
                       {l.note ? ` · ${l.note}` : ""}
                     </Text>
+                    {(l.events ?? []).map((name) => (
+                      <Badge
+                        key={name}
+                        colorPalette="gold"
+                        size="sm"
+                        mr={1}
+                        title="Includes this event's menu"
+                      >
+                        Event: {name}
+                      </Badge>
+                    ))}
                   </Table.Cell>
                   <Table.Cell>{l.location_name}</Table.Cell>
                   <Table.Cell textAlign="end">
@@ -389,6 +400,11 @@ function OrderPage() {
               <Table.Cell fontWeight="medium">
                 {r.course_name}
                 {r.course_level ? ` (L${r.course_level})` : ""}
+                {r.event_id && (
+                  <Badge ml={2} colorPalette="gold" size="sm">
+                    Event
+                  </Badge>
+                )}
               </Table.Cell>
               <Table.Cell>{r.location_name}</Table.Cell>
               <Table.Cell>

@@ -30,7 +30,7 @@ from app.services.consumption import (
     consume_request,
     consumed_by_item,
     required_by_item,
-    week_end,
+    use_ends,
 )
 from app.services.orders import Scope
 from app.services.stock import StockError
@@ -80,8 +80,8 @@ def read_consumption(
         for loc in session.exec(select(Locations)).all()
     }
     out: list[ConsumptionRow] = []
-    for request, offering, course, semester, order in rows:
-        ends = week_end(semester.start_date, request.week_no)
+    for request, offering, course, event, semester, order in rows:
+        ends = use_ends(semester.start_date, request.week_no, event)
         if request.consumed_at is not None:
             st = "consumed"
         elif ends >= today:
@@ -95,10 +95,13 @@ def read_consumption(
         out.append(
             ConsumptionRow(
                 request_id=request.id,
+                event_id=event.id if event else None,
                 program_name=programs.get(order.program_id, ""),
-                course_name=course.course_name,
-                course_level=course.level,
-                location_name=locations.get(offering.location_id, ""),
+                course_name=event.name if event else course.course_name,
+                course_level=None if event else course.level,
+                location_name=locations.get(
+                    event.location_id if event else offering.location_id, ""
+                ),
                 semester_name=semester.semester_name,
                 week_no=request.week_no,
                 week_ends=ends,
