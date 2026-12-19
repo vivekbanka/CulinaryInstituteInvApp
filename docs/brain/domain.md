@@ -59,6 +59,7 @@ RD Restaurant Depot · S Sysco · MF Martin Food · A Amazon · H Hardy's · K K
 - 2026-12-14: Admin users maintain units, pack types, unit aliases and supplier-item packs in the app (add, edit, deactivate). Base units (g, ml, piece) are system rows and can't be edited. Edits never change past orders: order lines copy the pack contents and label when they're calculated.
 - 2026-12-14: Three roles: Faculty, Director, Admin (`roles.md`). Director is the supervisor: consolidates, finalizes and downloads orders. Admin does everything, including purchasing approval, receiving, prices, master data and users.
 - 2026-12-14: Directors are assigned to programs and can create and submit order requests for any course in their programs (as well as consolidate them). They see only their own programs.
+- 2026-12-18: Ad-hoc events (Open House, graduation, catering…) are ordered with their program's weekly order: the event's request is consolidated into that week's order with the course requests. No separate rush orders. Design: `plans/event-orders.md`.
 
 ## Open questions for the client
 - Should there be a weekly submission deadline for faculty requests (e.g. Thursday noon for next week)?
