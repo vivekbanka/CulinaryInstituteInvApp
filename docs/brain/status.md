@@ -140,7 +140,7 @@
 - Frontend: Stock Audits list (this month's status per location, filters, New audit), audit page (count sheet with save-on-blur, skip, reason, note, add item, submit, return, approve, cancel, .xlsx count sheet + variance), dashboard alert for audits not posted.
 - Tests: `test_stock_audits.py`; spot-count test now uses Admin (156 pass in total, excluding the known recovery-email failure).
 
-## Event orders (2026-12-19, feature/event-orders, not committed)
+## Event orders (2026-12-19, feature/event-orders, PR #17)
 - Design: `plans/event-orders.md`. Built with the plan's defaults for the open client questions: only Directors/Admin create events (`events:manage`), recipe qty × portions (no event yields), no cost centre, a week whose order is past draft is refused (the message suggests an earlier open week or returning the order to draft).
 - Migration 4c90c7497dbb: `events`, `event_staff`; `order_requests.offering_id` nullable + `event_id` (check: exactly one; one active request per event). Needs an IES change record. New claim `events:manage` (Director, Admin) seeded by `core/seed.py`: run `python app/initial_data.py`.
 - `services/orders.py`: `RequestCtx` / `request_ctx` / `ctx_access` (offering or event), `event_access` (edit: `orders:request_program` in the program, or `orders:request_own` + `event_staff`), `week_event_requests`, `week_all_requests`; `consolidate` and `reopen_request` include event requests (location = event location).
