@@ -84,10 +84,14 @@ type Props<T> = {
   pageSize?: number
   /** Extra filters (e.g. a semester picker in the toolbar); part of the query key. */
   filters?: Record<string, unknown>
+  /** Show the Active / Inactive column and the "Show inactive" toggle (default true).
+   *  Turn off for lists with their own status, e.g. events. */
+  showActive?: boolean
 }
 
 export default function ResourcePage<T>(p: Props<T>) {
   const pageSize = p.pageSize ?? 25
+  const showActive = p.showActive ?? true
   const [page, setPage] = useState(1)
   const [searchInput, setSearchInput] = useState("")
   const [search, setSearch] = useState("")
@@ -197,15 +201,17 @@ export default function ResourcePage<T>(p: Props<T>) {
             </Button>
           </HStack>
         </form>
-        <Checkbox
-          checked={includeInactive}
-          onCheckedChange={(e) => {
-            setIncludeInactive(!!e.checked)
-            setPage(1)
-          }}
-        >
-          Show inactive
-        </Checkbox>
+        {showActive && (
+          <Checkbox
+            checked={includeInactive}
+            onCheckedChange={(e) => {
+              setIncludeInactive(!!e.checked)
+              setPage(1)
+            }}
+          >
+            Show inactive
+          </Checkbox>
+        )}
         {p.toolbar}
       </Flex>
 
@@ -252,7 +258,9 @@ export default function ResourcePage<T>(p: Props<T>) {
                     : ""}
                 </Table.ColumnHeader>
               ))}
-              <Table.ColumnHeader w="1%">Status</Table.ColumnHeader>
+              {showActive && (
+                <Table.ColumnHeader w="1%">Status</Table.ColumnHeader>
+              )}
               <Table.ColumnHeader w="1%" />
             </Table.Row>
           </Table.Header>
@@ -267,13 +275,15 @@ export default function ResourcePage<T>(p: Props<T>) {
                   {p.columns.map((c) => (
                     <Table.Cell key={c.header}>{c.render(row)}</Table.Cell>
                   ))}
-                  <Table.Cell>
-                    {p.isActive(row) ? (
-                      <Badge colorPalette="sage">Active</Badge>
-                    ) : (
-                      <Badge colorPalette="gray">Inactive</Badge>
-                    )}
-                  </Table.Cell>
+                  {showActive && (
+                    <Table.Cell>
+                      {p.isActive(row) ? (
+                        <Badge colorPalette="sage">Active</Badge>
+                      ) : (
+                        <Badge colorPalette="gray">Inactive</Badge>
+                      )}
+                    </Table.Cell>
+                  )}
                   <Table.Cell>
                     <HStack justify="flex-end" gap={1}>
                       {p.rowActions?.(row)}
