@@ -51,6 +51,7 @@ function Events() {
       }
       rowId={(r) => r.id}
       isActive={(r) => r.status !== "cancelled"}
+      showActive={false}
       canWrite={can("events:manage") && form.canCreate}
       lockedLabel="Read only"
       locked={(r) =>

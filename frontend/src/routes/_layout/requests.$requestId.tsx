@@ -422,8 +422,9 @@ function RequestPage() {
             )}
           </Flex>
           <Text fontSize="sm" color="fg.muted" mb={3}>
-            Recipe lines follow the recipes and {people} counts; change those to
-            change them. Extra items you add by hand can be removed.
+            Recipe lines follow the recipes and{" "}
+            {eventId ? "portion" : "student"} counts; change those to change
+            them. Extra items you add by hand can be removed.
           </Text>
           {(r.items ?? []).length === 0 ? (
             <Text color="fg.muted" fontSize="sm">
@@ -528,6 +529,7 @@ function RequestPage() {
       />
       <ManualLineDialog
         item={manualItem}
+        description={eventId ? "Quantity for the whole event." : undefined}
         onClose={() => setManualItem(null)}
         onSave={async (body) => {
           const updated = await OrderRequestService.addManualLine({

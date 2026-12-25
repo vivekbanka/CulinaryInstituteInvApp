@@ -13,10 +13,12 @@ const ALLOWED: Record<string, string[]> = {
 /** Quantity, unit and note for an item added by hand (whole class, not per student). */
 export default function ManualLineDialog({
   item,
+  description = "Quantity for the whole class this week.",
   onClose,
   onSave,
 }: {
   item: InventoryItemPublic | null
+  description?: string
   onClose: () => void
   onSave: (body: {
     qty: string
@@ -45,7 +47,7 @@ export default function ManualLineDialog({
       open={!!item}
       onOpenChange={(o) => !o && onClose()}
       title={`Add ${item?.name ?? "item"}`}
-      description="Quantity for the whole class this week."
+      description={description}
       fields={[
         {
           name: "qty",
