@@ -7,10 +7,11 @@ import {
   Heading,
   SimpleGrid,
   Table,
+  Tabs,
   Text,
 } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { FiDownload } from "react-icons/fi"
 
@@ -19,15 +20,69 @@ import usePrograms from "@/components/Academic/usePrograms"
 import { downloadFile } from "@/components/Orders/download"
 import { OrderStatusBadge, money } from "@/components/Orders/status"
 import useSemesterPicker from "@/components/Orders/useSemesterPicker"
+import DistributionReport from "@/components/Reports/DistributionReport"
 import FilterSelect from "@/components/Resource/FilterSelect"
 import { apiErrorMessage } from "@/components/Resource/apiError"
 import { formatQty } from "@/components/Resource/format"
 import useCustomToast from "@/hooks/useCustomToast"
 import usePermissions from "@/hooks/usePermissions"
 
+type Search = {
+  tab?: "distribution"
+  programId?: string
+  semesterId?: string
+  week?: number
+  poId?: string
+}
+const text = (v: unknown) => (typeof v === "string" ? v : undefined)
+
 export const Route = createFileRoute("/_layout/reports")({
   component: Reports,
+  // Order and purchase order pages link here with their week or purchase order.
+  validateSearch: (s: Record<string, unknown>): Search => ({
+    tab: s.tab === "distribution" ? "distribution" : undefined,
+    programId: text(s.programId),
+    semesterId: text(s.semesterId),
+    week: Number(s.week) > 0 ? Number(s.week) : undefined,
+    poId: text(s.poId),
+  }),
 })
+
+function Reports() {
+  const search = Route.useSearch()
+  const navigate = useNavigate()
+  return (
+    <Container maxW="full" pb={12}>
+      <Tabs.Root
+        value={search.tab ?? "program"}
+        onValueChange={(e) =>
+          navigate({
+            to: "/reports",
+            search: e.value === "distribution" ? { tab: "distribution" } : {},
+          })
+        }
+        variant="subtle"
+        pt={8}
+        lazyMount
+        unmountOnExit
+      >
+        <Tabs.List>
+          <Tabs.Trigger value="program">Program report</Tabs.Trigger>
+          <Tabs.Trigger value="distribution">Distribution</Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="program">
+          <ProgramReport />
+        </Tabs.Content>
+        <Tabs.Content value="distribution">
+          <DistributionReport
+            key={`${search.poId}:${search.semesterId}:${search.week}:${search.programId}`}
+            initial={search}
+          />
+        </Tabs.Content>
+      </Tabs.Root>
+    </Container>
+  )
+}
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -42,7 +97,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   )
 }
 
-function Reports() {
+function ProgramReport() {
   const { can } = usePermissions()
   const { programs, manageable } = usePrograms()
   const choices = can("orders:approve_purchasing") ? programs : manageable
@@ -106,8 +161,8 @@ function Reports() {
   const unpriced = rows.filter((r) => Number(r.unpriced_packs) > 0).length
 
   return (
-    <Container maxW="full" pb={12}>
-      <Heading size="lg" pt={12}>
+    <Box>
+      <Heading size="lg" pt={4}>
         Program report
       </Heading>
       <Text color="fg.muted" mb={4}>
@@ -282,6 +337,6 @@ function Reports() {
           </Text>
         </>
       )}
-    </Container>
+    </Box>
   )
 }

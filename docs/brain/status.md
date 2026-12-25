@@ -32,6 +32,7 @@
 | Transfers | stock_transfers, stock_transfer_lines | /stock/transfers | /stock-transfers | transfer_out + transfer_in in one transaction |
 | Stock audits | stock_audits, stock_audit_lines | /stock-audits | /stock-audits, /stock-audits/$auditId | monthly count per location: snapshot → count → submit → approve (another user) → adjust transactions |
 | Dashboard | – | /dashboard/costs, /dashboard/price-changes | / | cost by week, program, level, location; low stock; price changes |
+| Distribution | – | /reports/distribution, /reports/distribution/export | /reports?tab=distribution | received delivery split by location, then course level or event; PDF and .xlsx, no prices |
 | Reports | – | /reports/program, /reports/program/export | /reports | program report: per item qty, packs, avg price, cost over a week range; category subtotals; .xlsx |
 
 ## Gaps / next likely work
@@ -155,3 +156,12 @@
 ## Order Board: All programs (2026-12-19, feature/order-board-all-programs)
 - Program filter has "All programs" (the default): loads every manageable program's board for the week (one `readOrderBoard` per program), adds a Program column and lists each program's order.
 - "Order from course plans" and "Consolidate all" run program by program (each program still gets its own order); programs whose week order is past draft are skipped and reported. With one program it opens the order as before; with all it stays on the board. Frontend only, no API change.
+
+## Distribution report (2026-12-25, feature/distribution-report)
+- After a delivery is recorded: what each location and course level (or event) gets, plus "Return to storage" for what's beyond the week's need. Read-only, no table, no migration. No prices.
+- `services/distribution.py`: only `ordered` / `received` orders that received something. Per order line, `on_hand_used` then received packs × pack contents are shared between the request lines behind it (`OrderLineSource`). Short: in proportion to need, in whole base units, largest remainder first (`allot`). `partial` = packs missing on an order still `ordered`. Lines without a supplier pack can't be received, so they show "Not received".
+- `services/distribution_export.py`: .xlsx (Summary + a sheet per location) and PDF (`reportlab`; a page per location and level, signature line). `reportlab` needs IT approval before release; `types-reportlab` in dev.
+- Access: `Scope.can_view_program` (Directors their programs, Admin all, Faculty 403). By purchase order (all programs): `orders:approve_purchasing` or `stock:receive`.
+- Frontend: Reports has tabs "Program report" and "Distribution" (`components/Reports/DistributionReport.tsx`); "Distribution" button on the order and purchase order pages once something was received (search params `tab`, `poId`, or `programId`/`semesterId`/`week`).
+- Deliveries are recorded per order, not per purchase order, so there's no delivery date per purchase order.
+- Tests: `test_distribution.py` (routes and services).

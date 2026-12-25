@@ -199,6 +199,71 @@ export type CoursesUpdate = {
 
 export type Dimension = "mass" | "volume" | "count"
 
+export type DistributionCourse = {
+  name: string
+  program_name: string
+  count: number
+}
+
+/**
+ * One course level (level None = course without a level) or one event.
+ */
+export type DistributionGroup = {
+  label: string
+  level: number | null
+  is_event: boolean
+  courses: Array<DistributionCourse>
+  rows: Array<DistributionRow>
+}
+
+export type DistributionLeftover = {
+  item_id: string
+  item_code: string
+  item_name: string
+  unit: string
+  qty: string
+}
+
+export type DistributionLocation = {
+  location_id: string
+  location_name: string
+  groups: Array<DistributionGroup>
+  leftovers: Array<DistributionLeftover>
+}
+
+export type DistributionOrder = {
+  order_id: string
+  program_name: string
+  status: string
+}
+
+export type DistributionReport = {
+  semester_id: string
+  semester_name: string
+  week_no: number
+  purchase_order_id: string | null
+  purchase_order_number: number | null
+  supplier_name: string | null
+  partial: boolean
+  orders: Array<DistributionOrder>
+  locations: Array<DistributionLocation>
+}
+
+/**
+ * One item for one level (or event) at a location, in the item's base unit.
+ */
+export type DistributionRow = {
+  item_id: string
+  item_code: string
+  item_name: string
+  unit: string
+  needed: string
+  from_stock: string
+  from_delivery: string
+  short: string
+  status: string
+}
+
 export type EventBoardRow = {
   event_id: string
   name: string
@@ -2631,6 +2696,29 @@ export type ReportsExportProgramReportData = {
 }
 
 export type ReportsExportProgramReportResponse = unknown
+
+export type ReportsReadDistributionReportData = {
+  level?: "1" | "2" | "3" | "4" | "5" | "none" | "event" | null
+  locationId?: string | null
+  programId?: string | null
+  purchaseOrderId?: string | null
+  semesterId?: string | null
+  weekNo?: number | null
+}
+
+export type ReportsReadDistributionReportResponse = DistributionReport
+
+export type ReportsExportDistributionReportData = {
+  format?: "xlsx" | "pdf"
+  level?: "1" | "2" | "3" | "4" | "5" | "none" | "event" | null
+  locationId?: string | null
+  programId?: string | null
+  purchaseOrderId?: string | null
+  semesterId?: string | null
+  weekNo?: number | null
+}
+
+export type ReportsExportDistributionReportResponse = unknown
 
 export type RoleReadRolesData = {
   limit?: number
