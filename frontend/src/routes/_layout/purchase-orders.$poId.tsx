@@ -170,6 +170,16 @@ function PurchaseOrderPage() {
           </Text>
         </Box>
         <HStack pt={4} wrap="wrap">
+          {(po.lines ?? []).some((l) => Number(l.received_packs) > 0) && (
+            <Button size="sm" variant="outline" asChild>
+              <RouterLink
+                to="/reports"
+                search={{ tab: "distribution", poId: po.id }}
+              >
+                Distribution
+              </RouterLink>
+            </Button>
+          )}
           <Button
             size="sm"
             variant="outline"

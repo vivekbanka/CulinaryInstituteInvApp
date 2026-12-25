@@ -229,6 +229,22 @@ function OrderPage() {
                 </RouterLink>
               </Button>
             )}
+          {["ordered", "received"].includes(s) &&
+            lines.some((l) => Number(l.received_packs) > 0) && (
+              <Button size="sm" variant="outline" asChild>
+                <RouterLink
+                  to="/reports"
+                  search={{
+                    tab: "distribution",
+                    programId: o.program_id,
+                    semesterId: o.semester_id,
+                    week: o.week_no,
+                  }}
+                >
+                  Distribution
+                </RouterLink>
+              </Button>
+            )}
           {s === "ordered" && can("stock:receive") && (
             <Button size="sm" onClick={() => setReceiving(true)}>
               Record delivery

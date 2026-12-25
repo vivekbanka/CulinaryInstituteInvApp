@@ -260,6 +260,10 @@ import type {
   ReportsReadProgramReportResponse,
   ReportsExportProgramReportData,
   ReportsExportProgramReportResponse,
+  ReportsReadDistributionReportData,
+  ReportsReadDistributionReportResponse,
+  ReportsExportDistributionReportData,
+  ReportsExportDistributionReportResponse,
   RoleReadRolesData,
   RoleReadRolesResponse,
   RoleCreateRoleData,
@@ -3623,6 +3627,76 @@ export class ReportsService {
         semester_id: data.semesterId,
         week_from: data.weekFrom,
         week_to: data.weekTo,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Distribution Report
+   * What a week's deliveries (or one purchase order's) hold for each location and
+   * course level: needed, from stock, from the delivery, short, and what's left over.
+   * Only orders that received something are included.
+   * @param data The data for the request.
+   * @param data.semesterId
+   * @param data.weekNo
+   * @param data.programId
+   * @param data.purchaseOrderId
+   * @param data.locationId
+   * @param data.level
+   * @returns DistributionReport Successful Response
+   * @throws ApiError
+   */
+  public static readDistributionReport(
+    data: ReportsReadDistributionReportData = {},
+  ): CancelablePromise<ReportsReadDistributionReportResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/reports/distribution",
+      query: {
+        semester_id: data.semesterId,
+        week_no: data.weekNo,
+        program_id: data.programId,
+        purchase_order_id: data.purchaseOrderId,
+        location_id: data.locationId,
+        level: data.level,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Export Distribution Report
+   * The distribution report as .xlsx or a printable PDF.
+   * @param data The data for the request.
+   * @param data.format
+   * @param data.semesterId
+   * @param data.weekNo
+   * @param data.programId
+   * @param data.purchaseOrderId
+   * @param data.locationId
+   * @param data.level
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static exportDistributionReport(
+    data: ReportsExportDistributionReportData = {},
+  ): CancelablePromise<ReportsExportDistributionReportResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/reports/distribution/export",
+      query: {
+        format: data.format,
+        semester_id: data.semesterId,
+        week_no: data.weekNo,
+        program_id: data.programId,
+        purchase_order_id: data.purchaseOrderId,
+        location_id: data.locationId,
+        level: data.level,
       },
       errors: {
         422: "Validation Error",

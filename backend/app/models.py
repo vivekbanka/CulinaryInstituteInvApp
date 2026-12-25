@@ -2269,6 +2269,69 @@ class ProgramReport(SQLModel):
     item_count: int
 
 
+class DistributionRow(SQLModel):
+    """One item for one level (or event) at a location, in the item's base unit."""
+
+    item_id: uuid.UUID
+    item_code: str
+    item_name: str
+    unit: str
+    needed: Decimal
+    from_stock: Decimal
+    from_delivery: Decimal
+    short: Decimal
+    status: str  # complete | short | not_received
+
+
+class DistributionCourse(SQLModel):
+    name: str
+    program_name: str
+    count: int  # students, or portions for an event
+
+
+class DistributionGroup(SQLModel):
+    """One course level (level None = course without a level) or one event."""
+
+    label: str
+    level: int | None
+    is_event: bool
+    courses: list[DistributionCourse]
+    rows: list[DistributionRow]
+
+
+class DistributionLeftover(SQLModel):
+    item_id: uuid.UUID
+    item_code: str
+    item_name: str
+    unit: str
+    qty: Decimal
+
+
+class DistributionLocation(SQLModel):
+    location_id: uuid.UUID
+    location_name: str
+    groups: list[DistributionGroup]
+    leftovers: list[DistributionLeftover]  # delivered beyond what was needed
+
+
+class DistributionOrder(SQLModel):
+    order_id: uuid.UUID
+    program_name: str
+    status: str
+
+
+class DistributionReport(SQLModel):
+    semester_id: uuid.UUID
+    semester_name: str
+    week_no: int
+    purchase_order_id: uuid.UUID | None
+    purchase_order_number: int | None
+    supplier_name: str | None
+    partial: bool  # a delivery is still open: packs missing on an order not closed
+    orders: list[DistributionOrder]
+    locations: list[DistributionLocation]
+
+
 # --- Monthly stock audit -----------------------------------------------------------------
 class StockAuditStatus(str, enum.Enum):
     draft = "draft"
